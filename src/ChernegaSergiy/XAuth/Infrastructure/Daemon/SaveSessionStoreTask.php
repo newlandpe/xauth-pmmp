@@ -43,12 +43,12 @@ class SaveSessionStoreTask extends AsyncTask {
     public function onRun(): void {
         $tmpPath = $this->filePath . '.tmp.' . bin2hex(random_bytes(4));
         if (@file_put_contents($tmpPath, $this->encodedJson, LOCK_EX) === false) {
-            $this->setResult("Failed to write temporary session store file: {$tmpPath}");
+            $this->setResult(sprintf('Failed to write temporary session store file: %s', $tmpPath));
             return;
         }
         if (!@rename($tmpPath, $this->filePath)) {
             @unlink($tmpPath);
-            $this->setResult("Failed to replace session store file: {$this->filePath}");
+            $this->setResult(sprintf('Failed to replace session store file: %s', $this->filePath));
             return;
         }
         $this->setResult(null);

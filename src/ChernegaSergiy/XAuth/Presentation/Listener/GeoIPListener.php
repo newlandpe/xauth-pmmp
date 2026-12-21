@@ -132,13 +132,13 @@ class GeoIPListener implements Listener {
                 $result = $this->getResult();
 
                 if (!$result["success"]) {
-                    $server->getLogger()->warning("[XAuth GeoIP] Failed to fetch geo data for {$this->ip}: " . $result["error"]);
+                    $server->getLogger()->warning(sprintf('[XAuth GeoIP] Failed to fetch geo data for %s: %s', $this->ip, (string)$result['error']));
                     return;
                 }
 
                 $data = $result["data"];
                 if (!isset($data["status"]) || $data["status"] !== "success" || !isset($data["countryCode"])) {
-                    $server->getLogger()->warning("[XAuth GeoIP] Invalid response from API for {$this->ip}");
+                    $server->getLogger()->warning(sprintf('[XAuth GeoIP] Invalid response from API for %s', $this->ip));
                     return;
                 }
 

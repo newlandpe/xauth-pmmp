@@ -282,7 +282,7 @@ class DaemonStreamManager {
                 break;
 
             case CommandType::FORCE_STATE_SYNC:
-                $this->plugin->getLogger()->debug("Received FORCE_STATE_SYNC for {$onlinePlayer->getName()}.");
+                $this->plugin->getLogger()->debug(sprintf('Received FORCE_STATE_SYNC for %s.', $onlinePlayer->getName()));
                 break;
         }
     }

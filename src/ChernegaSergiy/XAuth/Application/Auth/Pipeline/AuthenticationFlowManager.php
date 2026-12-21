@@ -80,10 +80,10 @@ class AuthenticationFlowManager {
     public function registerAuthenticationStep(AuthenticationStep $step): void {
         $stepId = $step->getId();
         if (isset($this->availableAuthenticationSteps[$stepId])) {
-            $this->plugin->getLogger()->warning("Authentication step '{$stepId}' is already registered. Overwriting.");
+            $this->plugin->getLogger()->warning(sprintf("Authentication step '%s' is already registered. Overwriting.", $stepId));
         }
         $this->availableAuthenticationSteps[$stepId] = $step;
-        $this->plugin->getLogger()->debug("Custom authentication step '{$stepId}' registered.");
+        $this->plugin->getLogger()->debug(sprintf("Custom authentication step '%s' registered.", $stepId));
     }
 
     public function getStep(string $stepId): ?AuthenticationStep {
@@ -292,14 +292,14 @@ class AuthenticationFlowManager {
 
             if ((bool)($this->plugin->getConfig()->getNested('xauthd.auto_complete_unhandled_steps') ?? false)) {
                 $this->plugin->getLogger()->debug(
-                    "Auto-completing unhandled xauthd step '{$stepId}' for {$player->getName()}."
+                    sprintf("Auto-completing unhandled xauthd step '%s' for %s.", $stepId, $player->getName())
                 );
                 $this->completeStep($player, $stepId);
                 return;
             }
 
             $this->plugin->getLogger()->warning(
-                "xauthd requested step '{$stepId}' for {$player->getName()}, but no handler is registered."
+                sprintf("xauthd requested step '%s' for %s, but no handler is registered.", $stepId, $player->getName())
             );
             $player->kick($this->translator->translateFor(
                 $player,
@@ -309,7 +309,7 @@ class AuthenticationFlowManager {
             return;
         }
 
-        $this->plugin->getLogger()->warning("Unknown next_action '{$nextAction}' from xauthd for {$player->getName()}.");
+        $this->plugin->getLogger()->warning(sprintf("Unknown next_action '%s' from xauthd for %s.", $nextAction, $player->getName()));
         $player->kick($this->translator->translateFor($player, 'messages.unexpected_error'));
     }
 
@@ -373,7 +373,7 @@ class AuthenticationFlowManager {
     }
 
     private function handleDaemonError(Player $player, Throwable $e): void {
-        $this->plugin->getLogger()->error("xauthd flow error for {$player->getName()}: " . $e->getMessage());
+        $this->plugin->getLogger()->error(sprintf('xauthd flow error for %s: %s', $player->getName(), $e->getMessage()));
         if (!$player->isOnline()) {
             return;
         }

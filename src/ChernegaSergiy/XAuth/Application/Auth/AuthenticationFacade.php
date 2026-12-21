@@ -118,7 +118,7 @@ class AuthenticationFacade {
                 yield from $this->daemonClient->endSession($player->getName(), $token);
             } catch (Throwable $e) {
                 $this->plugin->getLogger()->warning(
-                    "Failed to end remote session on xauthd for {$player->getName()}: " . $e->getMessage()
+                    sprintf('Failed to end remote session on xauthd for %s: %s', $player->getName(), $e->getMessage())
                 );
             }
         }
