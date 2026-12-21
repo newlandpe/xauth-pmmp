@@ -8,7 +8,7 @@ xauthd:
   server_id: "pmmp-1"
   # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
   tls_ca_cert: ""
-  # Request timeout in seconds for unary gRPC calls
+  # Request timeout in seconds for RPC calls
   request_timeout_seconds: 5
   # Delay in seconds before reconnecting the daemon RPC socket after a disconnect
   reconnect_interval_seconds: 5

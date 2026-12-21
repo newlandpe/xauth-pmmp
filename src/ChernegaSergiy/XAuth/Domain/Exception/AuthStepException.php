@@ -33,14 +33,14 @@ class AuthStepException extends XAuthException {
 
     public function __construct(
         string $message,
-        private readonly int $grpcStatusCode = 0,
+        private readonly int $statusCode = 0,
         private readonly int $errorCode = AuthErrorCode::AUTH_ERROR_NONE,
     ) {
-        parent::__construct($message, $grpcStatusCode);
+        parent::__construct($message, $statusCode);
     }
 
-    public function getGrpcStatusCode(): int {
-        return $this->grpcStatusCode;
+    public function getStatusCode(): int {
+        return $this->statusCode;
     }
 
     public function getErrorCode(): int {
@@ -52,6 +52,6 @@ class AuthStepException extends XAuthException {
             AuthErrorCode::AUTH_ERROR_ACCOUNT_LOCKED,
             AuthErrorCode::AUTH_ERROR_RATE_LIMITED_IP,
             AuthErrorCode::AUTH_ERROR_RATE_LIMITED_USERNAME,
-        ], true) || $this->grpcStatusCode === 7 || $this->grpcStatusCode === 8;
+        ], true) || $this->statusCode === 7 || $this->statusCode === 8;
     }
 }

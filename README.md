@@ -393,7 +393,7 @@ class MyStateRestoreListener implements Listener {
 
 ### FetchScopesEvent
 
-Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the `ConnectServer` gRPC stream. Listeners populate the requested values via `setScopeValue()`, and `xauth-pmmp` immediately replies to `xauthd` with a `SCOPE_DATA_RESPONSE` event.
+Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the NDJSON-RPC connection. Listeners populate the requested values via `setScopeValue()`, and `xauth-pmmp` immediately replies to `xauthd` with a `SCOPE_DATA_RESPONSE` event.
 
 **Methods:**
 - `$event->getPlayer(): Player`
