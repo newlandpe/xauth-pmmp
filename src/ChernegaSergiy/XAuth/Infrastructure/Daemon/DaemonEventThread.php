@@ -83,12 +83,16 @@ class DaemonEventThread extends Thread {
         });
     }
 
+    private function shouldContinue(): bool {
+        return $this->running;
+    }
+
     protected function onRun(): void {
         if ($this->autoloadPath !== '' && is_file($this->autoloadPath)) {
             require_once $this->autoloadPath;
         }
 
-        while ($this->running) {
+        while ($this->shouldContinue()) {
             $client = null;
             $call = null;
 
@@ -100,7 +104,7 @@ class DaemonEventThread extends Thread {
 
                 while (true) {
                     $raw = $this->synchronized(function (): ?string {
-                        while ($this->running && $this->outgoingEvents->count() === 0) {
+                        while ($this->shouldContinue() && $this->outgoingEvents->count() === 0) {
                             $this->wait();
                         }
                         $item = $this->outgoingEvents->shift();
@@ -108,7 +112,7 @@ class DaemonEventThread extends Thread {
                     });
 
                     if ($raw === null) {
-                        if (!$this->running) {
+                        if (!$this->shouldContinue()) {
                             break;
                         }
                         continue;
@@ -139,14 +143,17 @@ class DaemonEventThread extends Thread {
                     $call->write($event);
                 }
 
-                if (!$this->running) {
+                if (!$this->shouldContinue()) {
                     $stopEvent = (new PluginEvent())
                         ->setServerId($this->serverId)
                         ->setType(EventType::SERVER_STOP);
                     $call->write($stopEvent);
+                    $call->writesDone();
+                    $call->getStatus();
+                } else {
+                    $call->writesDone();
                 }
 
-                $call->writesDone();
                 $client->close();
             } catch (Throwable) {
                 if ($client !== null) {
@@ -157,13 +164,13 @@ class DaemonEventThread extends Thread {
                 }
             }
 
-            if (!$this->running) {
+            if (!$this->shouldContinue()) {
                 break;
             }
 
             $deadline = microtime(true) + max(1, $this->reconnectIntervalSeconds);
             $this->synchronized(function () use ($deadline): void {
-                while ($this->running) {
+                while ($this->shouldContinue()) {
                     $remainingUs = (int) (($deadline - microtime(true)) * 1_000_000);
                     if ($remainingUs <= 0) {
                         break;
