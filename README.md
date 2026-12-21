@@ -437,10 +437,10 @@ Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing 
 
 #### Using `ScopePlugin` and `ScopeMap`
 
-For dedicated scope bridge plugins, extend `ChernegaSergiy\XAuth\Api\Scope\ScopePlugin`. It loads `config.yml`, constructs a `ScopeMap` (`$this->scopes`) from `<scopes.<key>.enabled>` / `<scopes.<key>.name>`, registers the event listener automatically, and invokes `resolveScopes()` only when at least one mapped scope is requested.
+For dedicated scope bridge plugins, extend `ChernegaSergiy\XAuth\Presentation\Scope\ScopePlugin`. It loads `config.yml`, constructs a `ScopeMap` (`$this->scopes`) from `<scopes.<key>.enabled>` / `<scopes.<key>.name>`, registers the event listener automatically, and invokes `resolveScopes()` only when at least one mapped scope is requested.
 
 ```php
-use ChernegaSergiy\XAuth\Api\Scope\ScopePlugin;
+use ChernegaSergiy\XAuth\Presentation\Scope\ScopePlugin;
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
 use Closure;
 
