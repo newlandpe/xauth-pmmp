@@ -49,6 +49,7 @@ class DaemonRpcThread extends Thread {
     public function __construct(
         private string $address,
         private string $serverId,
+        private string $rpcSecret,
         private string $tlsCaCert,
         private int $reconnectIntervalSeconds,
         private ThreadSafeArray $outboundQueue,
@@ -343,6 +344,15 @@ class DaemonRpcThread extends Thread {
     }
 
     private function encodeEventLine(int $eventType): string {
+        $payload = '';
+        if ($eventType === EventType::SERVER_START && $this->rpcSecret !== '') {
+            try {
+                $payload = json_encode(['secret' => $this->rpcSecret], JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                return '';
+            }
+        }
+
         try {
             return json_encode([
                 'event' => [
@@ -350,7 +360,7 @@ class DaemonRpcThread extends Thread {
                     'type' => $eventType,
                     'username' => '',
                     'ip_address' => '',
-                    'payload' => '',
+                    'payload' => $payload,
                 ],
             ], JSON_THROW_ON_ERROR) . "\n";
         } catch (JsonException) {

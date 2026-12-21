@@ -79,6 +79,7 @@ class DaemonStreamManager {
 
         $address = $this->resolveRpcAddress();
         $serverId = (string)($this->plugin->getConfig()->getNested('xauthd.server_id') ?? 'pmmp-1');
+        $rpcSecret = (string)($this->plugin->getConfig()->getNested('xauthd.rpc_secret') ?? '');
         $tlsCaCert = (string)($this->plugin->getConfig()->getNested('xauthd.tls_ca_cert') ?? '');
         $reconnectSeconds = (int)($this->plugin->getConfig()->getNested('xauthd.reconnect_interval_seconds') ?? 5);
 
@@ -91,6 +92,7 @@ class DaemonStreamManager {
         $this->thread = new DaemonRpcThread(
             $address,
             $serverId,
+            $rpcSecret,
             $tlsCaCert,
             $reconnectSeconds,
             $this->outboundQueue,

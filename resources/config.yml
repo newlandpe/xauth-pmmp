@@ -6,6 +6,8 @@ xauthd:
   rpc_address: "127.0.0.1:50052"
   # Unique identifier for this game server instance
   server_id: "pmmp-1"
+  # Optional shared secret matching network.rpc_secret in xauthd.toml
+  rpc_secret: ""
   # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
   tls_ca_cert: ""
   # Request timeout in seconds for RPC calls
