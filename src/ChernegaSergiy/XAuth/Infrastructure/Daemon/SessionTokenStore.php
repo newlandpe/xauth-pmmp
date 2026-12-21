@@ -157,6 +157,7 @@ class SessionTokenStore {
             $this->plugin->getLogger()->warning(sprintf('Failed to write temporary session store file: %s', $tmpPath));
             return;
         }
+        @chmod($tmpPath, 0600);
         if (!@rename($tmpPath, $this->filePath)) {
             @unlink($tmpPath);
             $this->plugin->getLogger()->warning(sprintf('Failed to replace session store file: %s', $this->filePath));

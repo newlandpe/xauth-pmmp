@@ -46,6 +46,7 @@ class SaveSessionStoreTask extends AsyncTask {
             $this->setResult(sprintf('Failed to write temporary session store file: %s', $tmpPath));
             return;
         }
+        @chmod($tmpPath, 0600);
         if (!@rename($tmpPath, $this->filePath)) {
             @unlink($tmpPath);
             $this->setResult(sprintf('Failed to replace session store file: %s', $this->filePath));
