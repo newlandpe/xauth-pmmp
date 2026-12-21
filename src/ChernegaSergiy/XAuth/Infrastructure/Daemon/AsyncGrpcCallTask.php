@@ -40,7 +40,6 @@ use ChernegaSergiy\XAuth\Grpc\PlayerInfoRequest;
 use ChernegaSergiy\XAuth\Grpc\PlayerInfoResponse;
 use ChernegaSergiy\XAuth\Grpc\SessionRequest;
 use ChernegaSergiy\XAuth\Grpc\SessionResponse;
-use Grpc\ChannelCredentials;
 use pocketmine\scheduler\AsyncTask;
 use Throwable;
 
@@ -69,26 +68,16 @@ class AsyncGrpcCallTask extends AsyncTask {
                 return;
             }
 
-            $credentials = ChannelCredentials::createInsecure();
-            if ($this->tlsCaCert !== '' && is_file($this->tlsCaCert)) {
-                $pem = file_get_contents($this->tlsCaCert);
-                if ($pem !== false) {
-                    $credentials = ChannelCredentials::createSsl($pem);
-                }
-            }
-
-            $client = new AuthServiceClient($this->grpcAddress, [
-                'credentials' => $credentials,
-            ]);
+            $client = GrpcClientPool::getClient($this->grpcAddress, $this->tlsCaCert);
 
             $options = [
                 'timeout' => max(1, $this->timeoutSeconds) * 1_000_000,
             ];
 
             $payload = $this->dispatch($client, $args, $options);
-            $client->close();
             $this->setResult($payload);
         } catch (Throwable $e) {
+            GrpcClientPool::evict($this->grpcAddress, $this->tlsCaCert);
             $this->setResult([
                 'ok' => false,
                 'code' => 13,
