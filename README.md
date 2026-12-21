@@ -5,21 +5,21 @@
 > [!CAUTION]
 > **Experimental Software Notice**
 >
-> `xauth-pmmp` v2.0 is a rewrite of XAuth designed to operate as a thin PocketMine-MP 5 client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over gRPC.
+> `xauth-pmmp` v2.0 is a rewrite of XAuth designed to operate as a thin PocketMine-MP / Axolotl-PM 5 client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over a single persistent TCP/TLS NDJSON-RPC socket.
 >
-> - **Requires a custom PHP binary** with `ext-grpc` and `ext-protobuf` enabled.
+> - **Works out of the box** on standard PocketMine-MP / Axolotl-PM PHP binaries — no `ext-grpc` or `ext-protobuf` required.
 > - Backward compatibility with v1.x local SQLite/MySQL storage is **not** provided; accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`.
 
 [![Build](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml)
 
-PocketMine-MP 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
+PocketMine-MP / Axolotl-PM 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
 
 ## Features
 
-- **Centralized `xauthd` Authentication:** Delegates registration, login, and TOTP 2FA verification to `xauthd` over non-blocking gRPC calls without storing passwords or running local SQL queries in PocketMine-MP.
+- **Centralized `xauthd` Authentication:** Delegates registration, login, and TOTP 2FA verification to `xauthd` over a single multiplexed non-blocking TCP/TLS NDJSON-RPC socket without storing passwords or running local SQL queries in PocketMine-MP.
 - **Auto-Login Sessions:** Caches `xauthd` session JWTs locally (`sessions.json`) and validates them on join via `ValidateSession` (with `xauthd` IP verification modes and ban/password-reset checks).
 - **Dynamic Authentication Flows:** Follows `register_chain` and `login_chain` defined in `xauthd.toml`, and lets third-party PocketMine-MP plugins register custom `AuthenticationStep` handlers (e.g. captchas).
-- **Real-Time Daemon Stream (`ConnectServer`):** Maintains a persistent background gRPC stream to handle instant `xauthd` commands (`KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`) and resolve dynamic OAuth2 scopes via `FetchScopesEvent`.
+- **Real-Time Daemon Stream:** Shares the persistent background TCP/TLS socket to handle instant `xauthd` commands (`KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`) and resolve dynamic OAuth2 scopes via `FetchScopesEvent`.
 - **Player Protection & Restrictions:** Saves and hides unauthenticated players' full state (inventory, armor, effects, health, XP, gamemode, safe-spawn teleport, visibility) and blocks configurable actions until login completes.
 - **Forms & Titles UI:** Optional `libFormAPI` login, registration, and TOTP forms as well as customizable titles.
 - **Admin Controls:** In-game `/xauth` commands for account lookup (`GetPlayerInfo`), forced password changes (`ForcePasswordChange`), online session management, and configuration reload.
@@ -30,36 +30,25 @@ PocketMine-MP 5 authentication plugin powered by the centralized [`xauthd`](http
 
 ## Architecture
 
-Instead of storing passwords or running database queries inside PocketMine-MP, `xauth-pmmp` delegates security-critical logic to `xauthd` via gRPC (`proto/xauth.proto`) while managing in-game player protection locally:
+Instead of storing passwords or running database queries inside PocketMine-MP, `xauth-pmmp` delegates security-critical logic to `xauthd` over a single persistent NDJSON-RPC TCP/TLS connection while managing in-game player protection locally:
 
 - **`xauthd` (Central Core):** User accounts, Argon2id/Bcrypt password hashing, dynamic `[auth_flow]` chains, TOTP 2FA, rate limiting, session JWT validation (`ValidateSession`), and OAuth2/OIDC web flows.
-- **`xauth-pmmp` (Game Server Plugin):** Player state protection (inventory/effects/gamemode/teleport), movement/chat/action restrictions, forms & titles, ScoreHud/PlaceholderAPI integration, WaterdogPE/GeoIP checks, and custom in-game steps (e.g. `captcha`) via gRPC `ProcessAuthStep` and the persistent `ConnectServer` stream.
+- **`xauth-pmmp` (Game Server Plugin):** Player state protection (inventory/effects/gamemode/teleport), movement/chat/action restrictions, forms & titles, ScoreHud/PlaceholderAPI integration, WaterdogPE/GeoIP checks, and custom in-game steps (e.g. `captcha`) over the multiplexed `DaemonRpcThread` socket.
 
 ## Prerequisites
 
-1. **Running `xauthd` daemon:** Set up and start [`xauthd`](https://github.com/xauth-ecosystem/xauthd) (`grpc_address`, `templates/`, database).
-2. **PocketMine-MP PHP binary with `grpc` and `protobuf`:**
-   Standard prebuilt PocketMine-MP PHP binaries do **not** include `ext-grpc` or `ext-protobuf`. Server owners must compile PHP (or install PECL extensions matching their ZTS PHP build) with:
-   - `extension=grpc.so`
-   - `extension=protobuf.so`
-   Verify with:
-   ```bash
-   ./bin/php7/bin/php -m | grep -E 'grpc|protobuf'
-   ```
-3. **Composer dependencies:** `grpc/grpc`, `google/protobuf`, and `sof3/await-generator` (plus Poggit virions `libFormAPI` and `libLanguage` if building from source).
+1. **Running `xauthd` daemon:** Set up and start [`xauthd`](https://github.com/xauth-ecosystem/xauthd) (`rpc_address`, `templates/`, database).
+2. **Standard PocketMine-MP / Axolotl-PM 5 PHP binary:** No extra PHP extensions (`ext-grpc` / `ext-protobuf`) are needed; `xauth-pmmp` only uses built-in PHP streams and JSON.
+3. **Virions (if building from source):** `sof3/await-generator`, `jojoe77777/FormAPI`, and `newlandpe/libLanguage`.
 
 ## Installation
 
-1. Clone or download `xauth-pmmp` into your server's plugin workspace (e.g. with DevTools / FolderPluginLoader, or package into a `.phar` with `vendor/` included).
-2. Install Composer dependencies inside the plugin directory:
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   ```
-3. Start your PocketMine-MP server once to generate `plugin_data/XAuth/config.yml`, then stop it.
-4. Edit `plugin_data/XAuth/config.yml` to point to your `xauthd` instance:
+1. Clone or download `xauth-pmmp` into your server's plugin workspace (or drop the prebuilt `XAuth.phar` into `plugins/`).
+2. Start your PocketMine-MP / Axolotl-PM server once to generate `plugin_data/XAuth/config.yml`, then stop it.
+3. Edit `plugin_data/XAuth/config.yml` to point to your `xauthd` NDJSON-RPC instance:
    ```yaml
    xauthd:
-     grpc_address: "127.0.0.1:50051"
+     rpc_address: "127.0.0.1:50052"
      server_id: "pmmp-1"
      tls_ca_cert: ""
      request_timeout_seconds: 5
@@ -67,15 +56,15 @@ Instead of storing passwords or running database queries inside PocketMine-MP, `
      auto_login_enabled: true
      auto_complete_unhandled_steps: false
    ```
-5. Make sure `xauthd`'s gRPC port (`50051`) is firewalled or bound to a private network — only trusted game servers should be able to reach it.
-6. Start the server. On startup, the plugin verifies `ext-grpc`, `ext-protobuf`, and `Grpc\BaseStub`, then opens a background `ConnectServer` stream (`SERVER_START`).
+4. Make sure `xauthd`'s RPC port (`50052`) is firewalled or bound to a private network — only trusted game servers should be able to reach it.
+5. Start the server. On startup, the plugin opens a single persistent TCP/TLS connection (`SERVER_START`) to `xauthd`.
 
 ## Configuration Split (`xauthd.toml` vs `config.yml`)
 
 | Responsibility | Where to Configure |
 | --- | --- |
 | Database (`sqlite` / `mysql` / `postgres`), password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check (`strict` / `subnet` / `off`) | `xauthd.toml` |
-| `xauthd` gRPC endpoint & `server_id`, auto-login local token cache, login timeout, forms/titles, restrictions, safe teleport, player visibility, GeoIP, WaterdogPE fix | `plugin_data/XAuth/config.yml` |
+| `xauthd` NDJSON-RPC endpoint & `server_id`, auto-login local token cache, login timeout, forms/titles, restrictions, safe teleport, player visibility, GeoIP, WaterdogPE fix | `plugin_data/XAuth/config.yml` |
 
 Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` (persisted asynchronously with debouncing and automatic pruning of expired JWTs) and validated against `xauthd` via `ValidateSession(session_token, ip_address)` on join.
 
@@ -143,13 +132,9 @@ if ($xauth instanceof \ChernegaSergiy\XAuth\Main) {
 }
 ```
 
-### Regenerating gRPC Stubs
+### Protocol Schema
 
-If `proto/xauth.proto` changes in `xauthd`, copy the updated proto into `proto/xauth.proto` and regenerate PHP message classes under `src/`:
-
-```bash
-protoc --php_out=src --proto_path=proto proto/xauth.proto
-```
+`xauth-pmmp` speaks NDJSON-RPC over TCP/TLS using the same message schema defined in `xauthd`'s `proto/xauth.proto`. Protocol enum constants live under `src/ChernegaSergiy/XAuth/Infrastructure/Daemon/Protocol/`.
 
 ## Events
 

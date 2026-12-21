@@ -1,6 +1,6 @@
 {
     "name": "xauth/xauth-pmmp",
-    "description": "A PocketMine-MP authentication plugin powered by the centralized xauthd gRPC daemon.",
+    "description": "A PocketMine-MP authentication plugin powered by the centralized xauthd daemon.",
     "type": "project",
     "license": "LicenseRef-CSSM-Unlimited-2.0",
     "authors": [
@@ -14,11 +14,7 @@
         }
     ],
     "require": {
-        "php": ">=8.2",
-        "ext-grpc": "*",
-        "ext-protobuf": "*",
-        "google/protobuf": "^5.37",
-        "grpc/grpc": "^1.57"
+        "php": ">=8.2"
     },
     "require-dev": {
         "pocketmine/pocketmine-mp": "^5.3.0",
@@ -26,8 +22,7 @@
     },
     "autoload": {
         "psr-4": {
-            "ChernegaSergiy\\XAuth\\": "src/ChernegaSergiy/XAuth/",
-            "GPBMetadata\\": "src/GPBMetadata/"
+            "ChernegaSergiy\\XAuth\\": "src/ChernegaSergiy/XAuth/"
         }
     },
     "config": {

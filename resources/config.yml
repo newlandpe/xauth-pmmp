@@ -1,16 +1,16 @@
-# Configuration for XAuth (xauthd gRPC client)
+# Configuration for XAuth (xauthd NDJSON-RPC client)
 
 # Centralized xauthd daemon connection settings
 xauthd:
-  # gRPC address of the xauthd core daemon (host:port)
-  grpc_address: "127.0.0.1:50051"
+  # TCP address of the xauthd NDJSON-RPC server (host:port)
+  rpc_address: "127.0.0.1:50052"
   # Unique identifier for this game server instance
   server_id: "pmmp-1"
   # Optional path to a PEM CA certificate for TLS (leave empty for plaintext on trusted networks)
   tls_ca_cert: ""
   # Request timeout in seconds for unary gRPC calls
   request_timeout_seconds: 5
-  # Delay in seconds before reconnecting the ConnectServer stream after a disconnect
+  # Delay in seconds before reconnecting the daemon RPC socket after a disconnect
   reconnect_interval_seconds: 5
   # Enable auto-login by validating locally cached session tokens via xauthd ValidateSession
   auto_login_enabled: true
