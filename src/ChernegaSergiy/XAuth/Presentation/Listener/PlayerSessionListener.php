@@ -31,12 +31,14 @@ use ChernegaSergiy\Language\TranslatorInterface;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\DaemonStreamManager;
+use ChernegaSergiy\XAuth\Infrastructure\Network\PlayerListPacketCompat;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerPreLoginEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\server\DataPacketSendEvent;
 use pocketmine\network\mcpe\protocol\PlayerListPacket;
+use pocketmine\network\mcpe\protocol\types\PlayerListEntry;
 use pocketmine\plugin\PluginBase;
 
 class PlayerSessionListener implements Listener {
@@ -108,47 +110,38 @@ class PlayerSessionListener implements Listener {
         }
 
         $packets = $event->getPackets();
-        $hasPlayerListAdd = false;
+        $hasPlayerList = false;
         foreach ($packets as $packet) {
-            if ($packet instanceof PlayerListPacket && $packet->type === PlayerListPacket::TYPE_ADD) {
-                $hasPlayerListAdd = true;
+            if ($packet instanceof PlayerListPacket) {
+                $hasPlayerList = true;
                 break;
             }
         }
-        if (!$hasPlayerListAdd) {
+        if (!$hasPlayerList) {
             return;
         }
+
+        $shouldKeep = function (PlayerListEntry $entry): bool {
+            $player = $this->plugin->getServer()->getPlayerExact($entry->username);
+            return $player !== null && $this->authenticationService->isPlayerAuthenticated($player);
+        };
 
         $modifiedPackets = [];
         $hasChanges = false;
 
         foreach ($packets as $packet) {
-            if (!$packet instanceof PlayerListPacket || $packet->type !== PlayerListPacket::TYPE_ADD) {
+            if (!$packet instanceof PlayerListPacket) {
                 $modifiedPackets[] = $packet;
                 continue;
             }
 
-            $modifiedEntries = [];
-            foreach ($packet->entries as $entry) {
-                $player = $this->plugin->getServer()->getPlayerExact($entry->username);
-                if ($player === null || !$this->authenticationService->isPlayerAuthenticated($player)) {
-                    $hasChanges = true;
-                    continue;
-                }
-                $modifiedEntries[] = $entry;
-            }
-
-            if ($modifiedEntries === []) {
-                $hasChanges = true;
-                continue;
-            }
-
-            if (count($modifiedEntries) !== count($packet->entries)) {
-                $packet->entries = $modifiedEntries;
+            $filtered = PlayerListPacketCompat::filterAdditions($packet, $shouldKeep);
+            if ($filtered !== $packet) {
                 $hasChanges = true;
             }
-
-            $modifiedPackets[] = $packet;
+            if ($filtered !== null) {
+                $modifiedPackets[] = $filtered;
+            }
         }
 
         if ($hasChanges) {
