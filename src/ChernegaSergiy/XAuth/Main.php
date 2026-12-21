@@ -36,11 +36,6 @@ class Main extends PluginBase {
     private ?Container $container = null;
 
     public function onEnable(): void {
-        $autoloader = rtrim($this->getFile(), "/\\") . "/vendor/autoload.php";
-        if (is_file($autoloader)) {
-            require_once $autoloader;
-        }
-
         $this->container = new Container($this);
 
         try {
