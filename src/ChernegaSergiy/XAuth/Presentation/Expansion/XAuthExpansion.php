@@ -29,6 +29,7 @@ namespace ChernegaSergiy\XAuth\Presentation\Expansion;
 
 use ChernegaSergiy\Language\TranslatorInterface;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\PlayerStatusCache;
 use MohamadRZ4\Placeholder\expansion\PlaceholderExpansion;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
@@ -39,6 +40,7 @@ class XAuthExpansion extends PlaceholderExpansion {
 
     public function __construct(
         private AuthenticationFacade $authenticationService,
+        private PlayerStatusCache $playerStatusCache,
         private TranslatorInterface $translator,
         PluginBase $plugin,
     ) {
@@ -58,25 +60,16 @@ class XAuthExpansion extends PlaceholderExpansion {
     }
 
     public function onPlaceholderRequest(?Player $player, string $placeholder): ?string {
+        switch ($placeholder) {
+            case "authenticated_players":
+                return (string)count($this->authenticationService->getAuthenticatedPlayers());
+            case "unauthenticated_players":
+                $authenticated = count($this->authenticationService->getAuthenticatedPlayers());
+                $online = count($this->plugin->getServer()->getOnlinePlayers());
+                return (string)max(0, $online - $authenticated);
+        }
+
         if ($player === null) {
-            switch ($placeholder) {
-                case "authenticated_players":
-                    $count = 0;
-                    foreach ($this->plugin->getServer()->getOnlinePlayers() as $onlinePlayer) {
-                        if ($this->authenticationService->isPlayerAuthenticated($onlinePlayer)) {
-                            $count++;
-                        }
-                    }
-                    return (string)$count;
-                case "unauthenticated_players":
-                    $count = 0;
-                    foreach ($this->plugin->getServer()->getOnlinePlayers() as $onlinePlayer) {
-                        if (!$this->authenticationService->isPlayerAuthenticated($onlinePlayer)) {
-                            $count++;
-                        }
-                    }
-                    return (string)$count;
-            }
             return null;
         }
 
@@ -84,9 +77,13 @@ class XAuthExpansion extends PlaceholderExpansion {
             case "is_authenticated":
                 return $this->getTranslatedText($placeholder, $this->authenticationService->isPlayerAuthenticated($player), $player);
             case "is_registered":
-                return null;
+                $info = $this->playerStatusCache->get($player->getName());
+                $isRegistered = $info !== null ? $info->exists : $this->authenticationService->isPlayerAuthenticated($player);
+                return $this->getTranslatedText($placeholder, $isRegistered, $player);
             case "is_locked":
-                return null;
+                $info = $this->playerStatusCache->get($player->getName());
+                $isLocked = $info !== null && $info->isBanned;
+                return $this->getTranslatedText($placeholder, $isLocked, $player);
         }
 
         return null;
@@ -94,7 +91,6 @@ class XAuthExpansion extends PlaceholderExpansion {
 
     private function getTranslatedText(string $placeholder, bool $value, Player $player): string {
         $key = "placeholders." . $placeholder . "." . ($value ? "true" : "false");
-        $defaultValue = $value ? "Yes" : "No";
         return $this->translator->translateFor($player, $key);
     }
 }

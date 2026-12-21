@@ -33,6 +33,7 @@ use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Application\Player\PlayerStateFacade;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\DaemonStreamManager;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\PlayerStatusCache;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\SessionTokenStore;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
 use ChernegaSergiy\XAuth\Presentation\Command\LoginCommand;
@@ -59,6 +60,7 @@ class Container {
     private TranslatorInterface $languageMessages;
     private SessionTokenStore $sessionTokenStore;
     private XAuthDaemonClient $daemonClient;
+    private PlayerStatusCache $playerStatusCache;
     private DaemonStreamManager $daemonStreamManager;
     private AuthenticationFacade $authenticationService;
     private PlayerStateFacade $playerStateService;
@@ -91,6 +93,7 @@ class Container {
         $this->sessionTokenStore = new SessionTokenStore($this->plugin);
         $this->daemonStreamManager = new DaemonStreamManager($this->plugin);
         $this->daemonClient = new XAuthDaemonClient($this->plugin, $this->daemonStreamManager);
+        $this->playerStatusCache = new PlayerStatusCache($this->daemonClient);
 
         $this->visibilityManager = new VisibilityManager($this->plugin, $this->configData);
         $this->playerStateService = new PlayerStateFacade($this->plugin, $this->visibilityManager);
@@ -192,6 +195,8 @@ class Container {
             );
         }
 
+        $pluginManager->registerEvents($this->playerStatusCache, $this->plugin);
+
         $scoreHudPlugin = $pluginManager->getPlugin('ScoreHud');
         if ($scoreHudPlugin instanceof ScoreHud) {
             $pluginManager->registerEvents(
@@ -203,7 +208,7 @@ class Container {
         $placeholderAPI = $pluginManager->getPlugin('PlaceholderAPI');
         if ($placeholderAPI instanceof \MohamadRZ4\Placeholder\PlaceholderAPI) {
             $placeholderAPI->registerExpansion(
-                new XAuthExpansion($this->authenticationService, $this->languageMessages, $this->plugin)
+                new XAuthExpansion($this->authenticationService, $this->playerStatusCache, $this->languageMessages, $this->plugin)
             );
         }
 
