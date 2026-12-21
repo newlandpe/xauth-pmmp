@@ -30,8 +30,8 @@ namespace ChernegaSergiy\XAuth\Infrastructure;
 use Closure;
 use pocketmine\entity\effect\EffectInstance;
 use pocketmine\entity\effect\VanillaEffects;
+use ChernegaSergiy\XAuth\Infrastructure\Network\PlayerListPacketCompat;
 use pocketmine\network\mcpe\NetworkBroadcastUtils;
-use pocketmine\network\mcpe\protocol\PlayerListPacket;
 use pocketmine\network\mcpe\protocol\types\PlayerListEntry;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
@@ -96,7 +96,7 @@ class VisibilityManager {
     private function hideFromPlayerList(Player $observer, Player $subject): void {
         NetworkBroadcastUtils::broadcastPackets(
             [$observer],
-            [PlayerListPacket::remove([
+            [PlayerListPacketCompat::remove([
                 PlayerListEntry::createRemovalEntry($subject->getUniqueId())
             ])]
         );
@@ -113,7 +113,7 @@ class VisibilityManager {
 
         NetworkBroadcastUtils::broadcastPackets(
             [$observer],
-            [PlayerListPacket::add([
+            [PlayerListPacketCompat::add([
                 PlayerListEntry::createAdditionEntry(
                     $subject->getUniqueId(),
                     $subject->getId(),
