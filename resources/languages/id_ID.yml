@@ -38,7 +38,6 @@ messages:
     §f/xauth forcepasswordchange <pemain>: §7Minta pemain mengganti kata sandi di xauthd.
     §f/xauth status <list|end> [pemain]: §7Periksa atau akhiri sesi pemain online.
     §f/xauth reload: §7Muat ulang konfigurasi XAuth.
-    §7Catatan: Pembukaan blokir akun dan reset kata sandi dikelola melalui xauth-core admin CLI.
   xauth_reload_success: "§aKonfigurasi XAuth dimuat ulang."
   xauth_lookup_usage: "§cPenggunaan: /xauth lookup <pemain>"
   xauth_forcepasswordchange_usage: "§cPenggunaan: /xauth forcepasswordchange <pemain>"

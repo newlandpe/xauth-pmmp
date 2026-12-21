@@ -38,7 +38,6 @@ messages:
     §f/xauth forcepasswordchange <player>: §7Require a player to change their password on xauthd.
     §f/xauth status <list|end> [player]: §7Inspect or end online player sessions.
     §f/xauth reload: §7Reload XAuth configuration.
-    §7Note: Account unbans and password resets are managed via xauth-core admin CLI.
   xauth_reload_success: "§aXAuth configuration reloaded."
   xauth_lookup_usage: "§cUsage: /xauth lookup <player>"
   xauth_forcepasswordchange_usage: "§cUsage: /xauth forcepasswordchange <player>"

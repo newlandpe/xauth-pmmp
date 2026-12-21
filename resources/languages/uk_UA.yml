@@ -38,7 +38,6 @@ messages:
     §f/xauth forcepasswordchange <гравець>: §7Примусово вимагати зміну пароля в xauthd.
     §f/xauth status <list|end> [гравець]: §7Перевірити або завершити онлайн-сесії гравців.
     §f/xauth reload: §7Перезавантажити конфігурацію XAuth.
-    §7Примітка: Розблокування та скидання паролів виконуються через xauth-core admin CLI.
   xauth_reload_success: "§aКонфігурація XAuth перезавантажена."
   xauth_lookup_usage: "§cВикористання: /xauth lookup <гравець>"
   xauth_forcepasswordchange_usage: "§cВикористання: /xauth forcepasswordchange <гравець>"
