@@ -29,6 +29,7 @@ namespace ChernegaSergiy\XAuth\Infrastructure;
 
 use ChernegaSergiy\Language\PluginTranslator;
 use ChernegaSergiy\Language\TranslatorInterface;
+use ChernegaSergiy\XAuth\Api\XAuthAPI;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Application\Player\PlayerStateFacade;
@@ -70,6 +71,7 @@ class Container {
     private TitleService $titleService;
     private FormManager $formManager;
     private KickTaskManager $kickTaskManager;
+    private XAuthAPI $api;
 
     public function __construct(
         private PluginBase $plugin,
@@ -149,6 +151,12 @@ class Container {
         );
 
         $this->checkConfigVersion();
+
+        $this->api = new XAuthAPI(
+            $this->authenticationService,
+            $this->playerStatusCache,
+            $this->authenticationFlowManager,
+        );
     }
 
     public function registerFramework(): void {
@@ -244,6 +252,10 @@ class Container {
             $this->languageMessages,
             $this->plugin
         ));
+    }
+
+    public function getApi(): XAuthAPI {
+        return $this->api;
     }
 
     public function getAuthenticationService(): AuthenticationFacade {

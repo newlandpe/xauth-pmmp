@@ -27,13 +27,20 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth;
 
+use ChernegaSergiy\XAuth\Api\XAuthAPI;
 use ChernegaSergiy\XAuth\Infrastructure\Container;
 use pocketmine\plugin\PluginBase;
 use Throwable;
 
 class Main extends PluginBase {
 
+    private static ?self $instance = null;
+
     private ?Container $container = null;
+
+    public static function getInstance(): ?self {
+        return self::$instance;
+    }
 
     public function onEnable(): void {
         $this->container = new Container($this);
@@ -41,6 +48,7 @@ class Main extends PluginBase {
         try {
             $this->container->boot();
             $this->container->registerFramework();
+            self::$instance = $this;
         } catch (Throwable $e) {
             $this->getLogger()->error("Failed to initialize: " . $e->getMessage());
             $this->getServer()->getPluginManager()->disablePlugin($this);
@@ -48,7 +56,12 @@ class Main extends PluginBase {
     }
 
     public function onDisable(): void {
+        self::$instance = null;
         $this->container?->close();
+    }
+
+    public function getApi(): ?XAuthAPI {
+        return $this->container?->getApi();
     }
 
     public function getContainer(): ?Container {
