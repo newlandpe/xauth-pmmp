@@ -25,9 +25,10 @@
 
 declare(strict_types=1);
 
-namespace ChernegaSergiy\XAuth\Api\Scope;
+namespace ChernegaSergiy\XAuth\Presentation\Scope;
 
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
+use ChernegaSergiy\XAuth\Domain\Scope\ScopeMap;
 use pocketmine\event\Listener;
 use pocketmine\plugin\PluginBase;
 

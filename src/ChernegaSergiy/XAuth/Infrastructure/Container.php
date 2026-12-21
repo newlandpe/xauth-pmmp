@@ -29,7 +29,7 @@ namespace ChernegaSergiy\XAuth\Infrastructure;
 
 use ChernegaSergiy\Language\PluginTranslator;
 use ChernegaSergiy\Language\TranslatorInterface;
-use ChernegaSergiy\XAuth\Api\XAuthAPI;
+use ChernegaSergiy\XAuth\Application\XAuthAPI;
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
 use ChernegaSergiy\XAuth\Application\Player\PlayerStateFacade;

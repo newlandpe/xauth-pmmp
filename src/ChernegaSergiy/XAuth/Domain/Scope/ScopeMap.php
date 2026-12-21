@@ -25,7 +25,7 @@
 
 declare(strict_types=1);
 
-namespace ChernegaSergiy\XAuth\Api\Scope;
+namespace ChernegaSergiy\XAuth\Domain\Scope;
 
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
 use pocketmine\utils\Config;

@@ -25,7 +25,7 @@
 
 declare(strict_types=1);
 
-namespace ChernegaSergiy\XAuth\Api;
+namespace ChernegaSergiy\XAuth\Application;
 
 use ChernegaSergiy\XAuth\Application\Auth\AuthenticationFacade;
 use ChernegaSergiy\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;

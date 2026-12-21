@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth;
 
-use ChernegaSergiy\XAuth\Api\XAuthAPI;
+use ChernegaSergiy\XAuth\Application\XAuthAPI;
 use ChernegaSergiy\XAuth\Infrastructure\Container;
 use pocketmine\plugin\PluginBase;
 use Throwable;
