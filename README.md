@@ -90,6 +90,33 @@ Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` 
 
 ## Developer API
 
+### `XAuthAPI` Facade
+
+Access the public developer API through `Main::getInstance()?->getApi()` instead of reaching into internal container services:
+
+```php
+use ChernegaSergiy\XAuth\Main as XAuthMain;
+
+$api = XAuthMain::getInstance()?->getApi();
+if ($api !== null) {
+    $isAuth = $api->isAuthenticated($player);
+    $isRegistered = $api->isRegistered($player->getName());
+    $isLocked = $api->isLocked($player->getName());
+    $onlineAuth = $api->getAuthenticatedPlayers();
+}
+```
+
+### Daemon RPC Authentication (`xauthd.rpc_secret`)
+
+When `network.rpc_secret` is configured in `xauthd.toml`, set the matching value in `plugin_data/XAuth/config.yml`:
+
+```yaml
+xauthd:
+  rpc_address: "127.0.0.1:50052"
+  server_id: "pmmp-1"
+  rpc_secret: "your-shared-secret"
+```
+
 ### Custom Authentication Steps (`xauthd` Chains)
 
 When `xauthd.toml` defines a custom step in `register_chain` or `login_chain` (for example `captcha`), `xauthd` returns `next_action = "require_captcha"`. `xauth-pmmp` looks up a registered `AuthenticationStep` with `getId() === 'captcha'`.
