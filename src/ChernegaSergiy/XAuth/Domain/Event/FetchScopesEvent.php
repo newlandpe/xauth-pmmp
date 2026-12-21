@@ -27,28 +27,38 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Domain\Event;
 
+use Closure;
 use pocketmine\event\Event;
 use pocketmine\player\Player;
 
 /**
  * Dispatched when xauthd requests dynamic OAuth2 scopes (FETCH_SCOPES)
- * for an online player. Listeners populate values via setScopeValue().
+ * for an online or offline player. Listeners populate values synchronously
+ * via setScopeValue() or asynchronously via resolveScopeAsync().
  */
 class FetchScopesEvent extends Event {
 
     /** @var array<string, mixed> */
     private array $resolvedData = [];
 
+    /** @var array<string, Closure(Closure(mixed): void): void> */
+    private array $asyncResolvers = [];
+
     /**
      * @param string[] $requestedScopes
      */
     public function __construct(
-        private readonly Player $player,
+        private readonly string $username,
+        private readonly ?Player $player,
         private readonly string $requestId,
         private readonly array $requestedScopes
     ) {}
 
-    public function getPlayer(): Player {
+    public function getUsername(): string {
+        return $this->username;
+    }
+
+    public function getPlayer(): ?Player {
         return $this->player;
     }
 
@@ -72,9 +82,27 @@ class FetchScopesEvent extends Event {
     }
 
     /**
+     * Registers an asynchronous resolver for a scope. The callback receives a
+     * completion closure `$resolve(mixed $value)` that must be invoked when the
+     * value is ready (passing `null` omits the scope).
+     *
+     * @param Closure(Closure(mixed): void): void $resolver
+     */
+    public function resolveScopeAsync(string $scope, Closure $resolver): void {
+        $this->asyncResolvers[$scope] = $resolver;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function getResolvedData(): array {
         return $this->resolvedData;
+    }
+
+    /**
+     * @return array<string, Closure(Closure(mixed): void): void>
+     */
+    public function getAsyncResolvers(): array {
+        return $this->asyncResolvers;
     }
 }

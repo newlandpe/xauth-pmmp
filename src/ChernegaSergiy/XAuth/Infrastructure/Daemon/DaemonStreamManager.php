@@ -39,6 +39,8 @@ use pmmp\thread\Thread as NativeThread;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\scheduler\TaskHandler;
 use pocketmine\snooze\SleeperHandlerEntry;
 use SOFe\AwaitGenerator\Await;
 use Throwable;
@@ -251,38 +253,41 @@ class DaemonStreamManager {
 
     private function handleCommand(int $type, string $targetUsername, string $payload): void {
         $player = $this->plugin->getServer()->getPlayerExact($targetUsername);
-        if ($player === null || !$player->isOnline()) {
+        $onlinePlayer = ($player !== null && $player->isOnline()) ? $player : null;
+
+        if ($type === CommandType::FETCH_SCOPES) {
+            $this->handleFetchScopes($targetUsername, $onlinePlayer, $payload);
+            return;
+        }
+
+        if ($onlinePlayer === null) {
             return;
         }
 
         switch ($type) {
             case CommandType::KICK_PLAYER:
-                $player->kick($payload !== '' ? $payload : "Disconnected by xauthd.");
+                $onlinePlayer->kick($payload !== '' ? $payload : "Disconnected by xauthd.");
                 break;
 
             case CommandType::SEND_MESSAGE:
                 if ($payload !== '') {
-                    $player->sendMessage($payload);
+                    $onlinePlayer->sendMessage($payload);
                 }
                 break;
 
             case CommandType::REQUIRE_REAUTH:
                 if ($this->requireReauthHandler !== null) {
-                    ($this->requireReauthHandler)($player, $payload);
+                    ($this->requireReauthHandler)($onlinePlayer, $payload);
                 }
                 break;
 
-            case CommandType::FETCH_SCOPES:
-                $this->handleFetchScopes($player, $payload);
-                break;
-
             case CommandType::FORCE_STATE_SYNC:
-                $this->plugin->getLogger()->debug("Received FORCE_STATE_SYNC for {$player->getName()}.");
+                $this->plugin->getLogger()->debug("Received FORCE_STATE_SYNC for {$onlinePlayer->getName()}.");
                 break;
         }
     }
 
-    private function handleFetchScopes(Player $player, string $payload): void {
+    private function handleFetchScopes(string $username, ?Player $player, string $payload): void {
         try {
             $decoded = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
@@ -299,14 +304,58 @@ class DaemonStreamManager {
             static fn ($s): bool => is_string($s)
         ));
 
-        $event = new FetchScopesEvent($player, $requestId, $scopes);
+        $event = new FetchScopesEvent($username, $player, $requestId, $scopes);
         $event->call();
 
         $resolved = $event->getResolvedData();
-        if ($resolved === []) {
+        $asyncResolvers = $event->getAsyncResolvers();
+
+        if ($asyncResolvers === []) {
+            if ($resolved !== []) {
+                $this->emitScopeDataResponse($username, $requestId, $resolved);
+            }
             return;
         }
 
-        $this->emitScopeDataResponse($player->getName(), $requestId, $resolved);
+        $remaining = count($asyncResolvers);
+        $finished = false;
+        /** @var TaskHandler|null $timeoutTask */
+        $timeoutTask = null;
+
+        $complete = function () use (&$finished, &$resolved, &$timeoutTask, $username, $requestId): void {
+            if ($finished) {
+                return;
+            }
+            $finished = true;
+            $timeoutTask?->cancel();
+            if ($resolved !== []) {
+                $this->emitScopeDataResponse($username, $requestId, $resolved);
+            }
+        };
+
+        // 50 ticks = 2.5s, staying within xauthd's 3s FETCH_SCOPES timeout.
+        $timeoutTask = $this->plugin->getScheduler()->scheduleDelayedTask(new ClosureTask($complete), 50);
+
+        foreach ($asyncResolvers as $scope => $resolver) {
+            $called = false;
+            $done = static function (mixed $value) use (&$called, &$remaining, &$resolved, $scope, $complete): void {
+                if ($called) {
+                    return;
+                }
+                $called = true;
+                if ($value !== null) {
+                    $resolved[$scope] = $value;
+                }
+                if (--$remaining === 0) {
+                    $complete();
+                }
+            };
+
+            try {
+                $resolver($done);
+            } catch (Throwable) {
+                $done(null);
+            }
+        }
     }
 }
