@@ -207,7 +207,7 @@ class DaemonRpcThread extends Thread {
                 break;
             }
 
-            if ($write !== null && count($write) > 0 && $writeBuffer !== '') {
+            if ($write !== null && $write !== []) {
                 $written = @fwrite($socket, $writeBuffer);
                 if ($written === false) {
                     break;
@@ -217,7 +217,7 @@ class DaemonRpcThread extends Thread {
                 }
             }
 
-            if (count($read) > 0) {
+            if ($read !== []) {
                 $chunk = @fread($socket, 65536);
                 if ($chunk === false || ($chunk === '' && feof($socket))) {
                     break;
