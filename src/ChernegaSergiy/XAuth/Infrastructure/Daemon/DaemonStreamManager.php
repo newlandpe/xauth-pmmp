@@ -28,12 +28,9 @@ declare(strict_types=1);
 namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
-use ChernegaSergiy\XAuth\Grpc\AuthServiceClient;
 use ChernegaSergiy\XAuth\Grpc\CoreCommand\CommandType;
-use ChernegaSergiy\XAuth\Grpc\PluginEvent;
 use ChernegaSergiy\XAuth\Grpc\PluginEvent\EventType;
 use Closure;
-use Grpc\ChannelCredentials;
 use JsonException;
 use pmmp\thread\Thread as NativeThread;
 use pmmp\thread\ThreadSafeArray;
@@ -49,7 +46,9 @@ use Throwable;
 class DaemonStreamManager {
 
     private ?DaemonStreamThread $thread = null;
+    private ?DaemonEventThread $eventThread = null;
     private ?ThreadSafeArray $incomingCommands = null;
+    private ?ThreadSafeArray $outgoingEvents = null;
     private ?SleeperHandlerEntry $sleeperEntry = null;
     private ?Closure $requireReauthHandler = null;
 
@@ -73,9 +72,20 @@ class DaemonStreamManager {
         $reconnectSeconds = (int)($this->plugin->getConfig()->getNested('xauthd.reconnect_interval_seconds') ?? 5);
 
         $this->incomingCommands = new ThreadSafeArray();
+        $this->outgoingEvents = new ThreadSafeArray();
         $this->sleeperEntry = $this->plugin->getServer()->getTickSleeper()->addNotifier(function (): void {
             $this->drainIncomingCommands();
         });
+
+        $this->eventThread = new DaemonEventThread(
+            $grpcAddress,
+            $serverId,
+            $tlsCaCert,
+            $reconnectSeconds,
+            $this->autoloadPath,
+            $this->outgoingEvents,
+        );
+        $this->eventThread->start(NativeThread::INHERIT_NONE);
 
         $this->thread = new DaemonStreamThread(
             $grpcAddress,
@@ -90,18 +100,31 @@ class DaemonStreamManager {
     }
 
     public function stop(): void {
-        if ($this->thread === null) {
+        if ($this->thread === null && $this->eventThread === null) {
             return;
         }
 
-        $this->thread->requestStop();
-        $this->sendServerStopSync();
-
-        try {
-            $this->thread->quit();
-        } catch (Throwable) {
+        if ($this->thread !== null) {
+            $this->thread->requestStop();
         }
-        $this->thread = null;
+
+        if ($this->eventThread !== null) {
+            $this->eventThread->requestStop();
+            try {
+                $this->eventThread->quit();
+            } catch (Throwable) {
+            }
+            $this->eventThread = null;
+            $this->outgoingEvents = null;
+        }
+
+        if ($this->thread !== null) {
+            try {
+                $this->thread->quit();
+            } catch (Throwable) {
+            }
+            $this->thread = null;
+        }
 
         if ($this->sleeperEntry !== null) {
             $this->plugin->getServer()->getTickSleeper()->removeNotifier($this->sleeperEntry->getNotifierId());
@@ -151,22 +174,7 @@ class DaemonStreamManager {
     }
 
     private function submitEvent(int $eventType, string $username, string $ipAddress, string $payload): void {
-        $grpcAddress = (string)($this->plugin->getConfig()->getNested('xauthd.grpc_address') ?? '127.0.0.1:50051');
-        $serverId = (string)($this->plugin->getConfig()->getNested('xauthd.server_id') ?? 'pmmp-1');
-        $tlsCaCert = (string)($this->plugin->getConfig()->getNested('xauthd.tls_ca_cert') ?? '');
-        $timeoutSeconds = (int)($this->plugin->getConfig()->getNested('xauthd.request_timeout_seconds') ?? 5);
-
-        $this->plugin->getServer()->getAsyncPool()->submitTask(new SendPluginEventTask(
-            $grpcAddress,
-            $tlsCaCert,
-            $timeoutSeconds,
-            $serverId,
-            $eventType,
-            $username,
-            $ipAddress,
-            $payload,
-            $this->autoloadPath,
-        ));
+        $this->eventThread?->enqueue($eventType, $username, $ipAddress, $payload);
     }
 
     private function drainIncomingCommands(): void {
@@ -249,35 +257,5 @@ class DaemonStreamManager {
         $event->call();
 
         $this->emitScopeDataResponse($player->getName(), $requestId, $event->getResolvedData());
-    }
-
-    private function sendServerStopSync(): void {
-        $grpcAddress = (string)($this->plugin->getConfig()->getNested('xauthd.grpc_address') ?? '127.0.0.1:50051');
-        $serverId = (string)($this->plugin->getConfig()->getNested('xauthd.server_id') ?? 'pmmp-1');
-        $tlsCaCert = (string)($this->plugin->getConfig()->getNested('xauthd.tls_ca_cert') ?? '');
-
-        try {
-            $credentials = ChannelCredentials::createInsecure();
-            if ($tlsCaCert !== '' && is_file($tlsCaCert)) {
-                $pem = file_get_contents($tlsCaCert);
-                if ($pem !== false) {
-                    $credentials = ChannelCredentials::createSsl($pem);
-                }
-            }
-
-            $client = new AuthServiceClient($grpcAddress, [
-                'credentials' => $credentials,
-            ]);
-            $call = $client->ConnectServer([], ['timeout' => 1_000_000]);
-            $stopEvent = (new PluginEvent())
-                ->setServerId($serverId)
-                ->setType(EventType::SERVER_STOP);
-
-            $call->write($stopEvent);
-            $call->writesDone();
-            $call->getStatus();
-            $client->close();
-        } catch (Throwable) {
-        }
     }
 }
