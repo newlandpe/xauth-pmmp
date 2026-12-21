@@ -167,7 +167,7 @@ class DaemonStreamManager {
         try {
             $payload = json_encode([
                 'request_id' => $requestId,
-                'data' => $data,
+                'data' => $data === [] ? new \stdClass() : $data,
             ], JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             $this->plugin->getLogger()->error("Failed to encode SCOPE_DATA_RESPONSE: " . $e->getMessage());
@@ -313,10 +313,7 @@ class DaemonStreamManager {
         $deferredTasks = $event->getDeferredTasks();
 
         if ($asyncResolvers === [] && $deferredTasks === []) {
-            $resolved = $event->getResolvedData();
-            if ($resolved !== []) {
-                $this->emitScopeDataResponse($username, $requestId, $resolved);
-            }
+            $this->emitScopeDataResponse($username, $requestId, $event->getResolvedData());
             return;
         }
 
@@ -331,10 +328,7 @@ class DaemonStreamManager {
             }
             $finished = true;
             $timeoutTask?->cancel();
-            $resolved = $event->getResolvedData();
-            if ($resolved !== []) {
-                $this->emitScopeDataResponse($username, $requestId, $resolved);
-            }
+            $this->emitScopeDataResponse($username, $requestId, $event->getResolvedData());
         };
 
         // 50 ticks = 2.5s, staying within xauthd's 3s FETCH_SCOPES timeout.
