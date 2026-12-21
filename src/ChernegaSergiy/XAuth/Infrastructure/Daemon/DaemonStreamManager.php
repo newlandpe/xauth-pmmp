@@ -307,27 +307,29 @@ class DaemonStreamManager {
         $event = new FetchScopesEvent($username, $player, $requestId, $scopes);
         $event->call();
 
-        $resolved = $event->getResolvedData();
         $asyncResolvers = $event->getAsyncResolvers();
+        $deferredTasks = $event->getDeferredTasks();
 
-        if ($asyncResolvers === []) {
+        if ($asyncResolvers === [] && $deferredTasks === []) {
+            $resolved = $event->getResolvedData();
             if ($resolved !== []) {
                 $this->emitScopeDataResponse($username, $requestId, $resolved);
             }
             return;
         }
 
-        $remaining = count($asyncResolvers);
+        $remaining = count($asyncResolvers) + count($deferredTasks);
         $finished = false;
         /** @var TaskHandler|null $timeoutTask */
         $timeoutTask = null;
 
-        $complete = function () use (&$finished, &$resolved, &$timeoutTask, $username, $requestId): void {
+        $complete = function () use (&$finished, &$timeoutTask, $event, $username, $requestId): void {
             if ($finished) {
                 return;
             }
             $finished = true;
             $timeoutTask?->cancel();
+            $resolved = $event->getResolvedData();
             if ($resolved !== []) {
                 $this->emitScopeDataResponse($username, $requestId, $resolved);
             }
@@ -338,13 +340,13 @@ class DaemonStreamManager {
 
         foreach ($asyncResolvers as $scope => $resolver) {
             $called = false;
-            $done = static function (mixed $value) use (&$called, &$remaining, &$resolved, $scope, $complete): void {
+            $done = static function (mixed $value) use (&$called, &$remaining, $event, $scope, $complete): void {
                 if ($called) {
                     return;
                 }
                 $called = true;
                 if ($value !== null) {
-                    $resolved[$scope] = $value;
+                    $event->setScopeValue($scope, $value);
                 }
                 if (--$remaining === 0) {
                     $complete();
@@ -355,6 +357,25 @@ class DaemonStreamManager {
                 $resolver($done);
             } catch (Throwable) {
                 $done(null);
+            }
+        }
+
+        foreach ($deferredTasks as $task) {
+            $called = false;
+            $done = static function () use (&$called, &$remaining, $complete): void {
+                if ($called) {
+                    return;
+                }
+                $called = true;
+                if (--$remaining === 0) {
+                    $complete();
+                }
+            };
+
+            try {
+                $task($done);
+            } catch (Throwable) {
+                $done();
             }
         }
     }

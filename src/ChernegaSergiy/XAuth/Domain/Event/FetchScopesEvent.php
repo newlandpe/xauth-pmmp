@@ -44,6 +44,9 @@ class FetchScopesEvent extends Event {
     /** @var array<string, Closure(Closure(mixed): void): void> */
     private array $asyncResolvers = [];
 
+    /** @var list<Closure(Closure(): void): void> */
+    private array $deferredTasks = [];
+
     /**
      * @param string[] $requestedScopes
      */
@@ -104,5 +107,22 @@ class FetchScopesEvent extends Event {
      */
     public function getAsyncResolvers(): array {
         return $this->asyncResolvers;
+    }
+
+    /**
+     * Registers a batch asynchronous task that can populate any number of scopes
+     * via setScopeValue() and must invoke the completion closure `$finish()` when done.
+     *
+     * @param Closure(Closure(): void): void $task
+     */
+    public function defer(Closure $task): void {
+        $this->deferredTasks[] = $task;
+    }
+
+    /**
+     * @return list<Closure(Closure(): void): void>
+     */
+    public function getDeferredTasks(): array {
+        return $this->deferredTasks;
     }
 }
