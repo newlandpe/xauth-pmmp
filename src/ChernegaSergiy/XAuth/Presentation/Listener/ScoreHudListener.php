@@ -33,7 +33,7 @@ use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerRegisterEvent;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\PlayerInfoResult;
-use ChernegaSergiy\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\PlayerStatusCache;
 use Generator;
 use Ifera\ScoreHud\event\PlayerTagUpdateEvent;
 use Ifera\ScoreHud\event\ServerTagsUpdateEvent;
@@ -51,7 +51,7 @@ class ScoreHudListener implements Listener {
 
     public function __construct(
         private AuthenticationFacade $authenticationService,
-        private XAuthDaemonClient $daemonClient,
+        private PlayerStatusCache $playerStatusCache,
         private TranslatorInterface $translator,
         private PluginBase $plugin,
     ) {
@@ -71,7 +71,7 @@ class ScoreHudListener implements Listener {
 
             try {
                 /** @var PlayerInfoResult $info */
-                $info = yield from $instance->daemonClient->getPlayerInfo($player->getName(), 'scorehud');
+                $info = yield from $instance->playerStatusCache->fetchAndCache($player, 'scorehud');
                 $isRegistered = $info->exists;
                 $isLocked = $info->isBanned;
             } catch (Throwable) {
