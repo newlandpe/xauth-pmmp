@@ -83,18 +83,19 @@ class DaemonEventThread extends Thread {
         });
     }
 
-    private function shouldContinue(): bool {
-        return $this->running;
-    }
-
     protected function onRun(): void {
         if ($this->autoloadPath !== '' && is_file($this->autoloadPath)) {
             require_once $this->autoloadPath;
         }
 
-        while ($this->shouldContinue()) {
+        while (true) {
+            $raw = $this->nextEvent();
+            if ($raw === null) {
+                break;
+            }
+
             $client = null;
-            $call = null;
+            $stopping = false;
 
             try {
                 $client = new AuthServiceClient($this->grpcAddress, [
@@ -103,57 +104,25 @@ class DaemonEventThread extends Thread {
                 $call = $client->ConnectServer();
 
                 while (true) {
-                    $raw = $this->synchronized(function (): ?string {
-                        while ($this->shouldContinue() && $this->outgoingEvents->count() === 0) {
-                            $this->wait();
-                        }
-                        $item = $this->outgoingEvents->shift();
-                        return is_string($item) ? $item : null;
-                    });
-
-                    if ($raw === null) {
-                        if (!$this->shouldContinue()) {
-                            break;
-                        }
-                        continue;
-                    }
-
                     $state = $client->getConnectivityState(false);
                     if ($state === \Grpc\CHANNEL_TRANSIENT_FAILURE || $state === \Grpc\CHANNEL_FATAL_FAILURE) {
                         $this->requeue($raw);
                         break;
                     }
 
-                    try {
-                        $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-                    } catch (JsonException) {
-                        continue;
-                    }
-                    if (!is_array($data)) {
-                        continue;
+                    $event = $this->decodeEvent($raw);
+                    if ($event !== null) {
+                        $call->write($event);
                     }
 
-                    $event = (new PluginEvent())
-                        ->setServerId($this->serverId)
-                        ->setType((int)($data['type'] ?? 0))
-                        ->setUsername((string)($data['username'] ?? ''))
-                        ->setIpAddress((string)($data['ip_address'] ?? ''))
-                        ->setPayload((string)($data['payload'] ?? ''));
-
-                    $call->write($event);
+                    $raw = $this->nextEvent();
+                    if ($raw === null) {
+                        $stopping = true;
+                        break;
+                    }
                 }
 
-                if (!$this->shouldContinue()) {
-                    $stopEvent = (new PluginEvent())
-                        ->setServerId($this->serverId)
-                        ->setType(EventType::SERVER_STOP);
-                    $call->write($stopEvent);
-                    $call->writesDone();
-                    $call->getStatus();
-                } else {
-                    $call->writesDone();
-                }
-
+                $call->writesDone();
                 $client->close();
             } catch (Throwable) {
                 if ($client !== null) {
@@ -164,13 +133,13 @@ class DaemonEventThread extends Thread {
                 }
             }
 
-            if (!$this->shouldContinue()) {
+            if ($stopping) {
                 break;
             }
 
             $deadline = microtime(true) + max(1, $this->reconnectIntervalSeconds);
             $this->synchronized(function () use ($deadline): void {
-                while ($this->shouldContinue()) {
+                while ($this->running) {
                     $remainingUs = (int) (($deadline - microtime(true)) * 1_000_000);
                     if ($remainingUs <= 0) {
                         break;
@@ -178,6 +147,54 @@ class DaemonEventThread extends Thread {
                     $this->wait($remainingUs);
                 }
             });
+        }
+
+        $this->sendServerStop();
+    }
+
+    private function nextEvent(): ?string {
+        return $this->synchronized(function (): ?string {
+            while ($this->running && $this->outgoingEvents->count() === 0) {
+                $this->wait();
+            }
+            $item = $this->outgoingEvents->shift();
+            return is_string($item) ? $item : null;
+        });
+    }
+
+    private function decodeEvent(string $raw): ?PluginEvent {
+        try {
+            $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+        if (!is_array($data)) {
+            return null;
+        }
+
+        return (new PluginEvent())
+            ->setServerId($this->serverId)
+            ->setType((int)($data['type'] ?? 0))
+            ->setUsername((string)($data['username'] ?? ''))
+            ->setIpAddress((string)($data['ip_address'] ?? ''))
+            ->setPayload((string)($data['payload'] ?? ''));
+    }
+
+    private function sendServerStop(): void {
+        try {
+            $client = new AuthServiceClient($this->grpcAddress, [
+                'credentials' => $this->buildCredentials(),
+            ]);
+            $call = $client->ConnectServer([], ['timeout' => 1_000_000]);
+            $stopEvent = (new PluginEvent())
+                ->setServerId($this->serverId)
+                ->setType(EventType::SERVER_STOP);
+
+            $call->write($stopEvent);
+            $call->writesDone();
+            $call->getStatus();
+            $client->close();
+        } catch (Throwable) {
         }
     }
 
