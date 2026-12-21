@@ -30,11 +30,9 @@ namespace ChernegaSergiy\XAuth\Infrastructure\Network;
 use Closure;
 use pocketmine\network\mcpe\protocol\PlayerListPacket;
 use pocketmine\network\mcpe\protocol\types\PlayerListEntry;
-use function array_values;
 use function count;
 use function get_object_vars;
 use function is_callable;
-use function method_exists;
 
 final class PlayerListPacketCompat {
 
@@ -42,26 +40,14 @@ final class PlayerListPacketCompat {
      * @param PlayerListEntry[] $entries
      */
     public static function add(array $entries): PlayerListPacket {
-        $factory = [PlayerListPacket::class, 'add'];
-        if (is_callable($factory)) {
-            /** @var callable(PlayerListEntry[]): PlayerListPacket $factory */
-            return $factory($entries);
-        }
-
-        return self::create($entries);
+        return self::buildPacket('add', $entries);
     }
 
     /**
      * @param PlayerListEntry[] $entries
      */
     public static function remove(array $entries): PlayerListPacket {
-        $factory = [PlayerListPacket::class, 'remove'];
-        if (is_callable($factory)) {
-            /** @var callable(PlayerListEntry[]): PlayerListPacket $factory */
-            return $factory($entries);
-        }
-
-        return self::create($entries);
+        return self::buildPacket('remove', $entries);
     }
 
     /**
@@ -71,11 +57,8 @@ final class PlayerListPacketCompat {
      * @param Closure(PlayerListEntry): bool $shouldKeepAddEntry
      */
     public static function filterAdditions(PlayerListPacket $packet, Closure $shouldKeepAddEntry): ?PlayerListPacket {
-        if (method_exists($packet, 'getEntries')) {
-            /** @var callable(): PlayerListEntry[] $getter */
-            $getter = [$packet, 'getEntries'];
-            $entries = $getter();
-
+        $entries = self::readEntries($packet);
+        if ($entries !== null) {
             $filtered = [];
             $hasChanges = false;
             foreach ($entries as $entry) {
@@ -112,7 +95,33 @@ final class PlayerListPacketCompat {
             return $packet;
         }
 
-        return $filtered === [] ? null : self::add(array_values($filtered));
+        return $filtered === [] ? null : self::add($filtered);
+    }
+
+    /**
+     * @param PlayerListEntry[] $entries
+     */
+    private static function buildPacket(string $legacyMethod, array $entries): PlayerListPacket {
+        $factory = [PlayerListPacket::class, $legacyMethod];
+        if (is_callable($factory)) {
+            /** @var callable(PlayerListEntry[]): PlayerListPacket $factory */
+            return $factory($entries);
+        }
+
+        return self::create($entries);
+    }
+
+    /**
+     * @return PlayerListEntry[]|null
+     */
+    private static function readEntries(PlayerListPacket $packet, string $getter = 'getEntries'): ?array {
+        $callable = [$packet, $getter];
+        if (!is_callable($callable)) {
+            return null;
+        }
+
+        /** @var callable(): PlayerListEntry[] $callable */
+        return $callable();
     }
 
     /**
