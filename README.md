@@ -393,7 +393,7 @@ class MyStateRestoreListener implements Listener {
 
 ### FetchScopesEvent
 
-Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the NDJSON-RPC connection. It fires for both **online and offline** players: `getUsername()` is always available, while `getPlayer()` returns `null` when the player is offline. Listeners can populate values synchronously via `setScopeValue()` or asynchronously via `resolveScopeAsync()` (bounded by a 2.5-second timeout, fitting inside `xauthd`'s 3-second window).
+Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the NDJSON-RPC connection. It fires for both **online and offline** players: `getUsername()` is always available, while `getPlayer()` returns `null` when the player is offline. Listeners can populate values synchronously via `setScopeValue()`, asynchronously for a single scope via `resolveScopeAsync()`, or asynchronously for multiple scopes in a single query via `defer()` (all bounded by a 2.5-second timeout, fitting inside `xauthd`'s 3-second window).
 
 **Methods:**
 - `$event->getUsername(): string`
@@ -403,8 +403,44 @@ Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing 
 - `$event->hasRequestedScope(string $scope): bool`
 - `$event->setScopeValue(string $scope, mixed $value): void`
 - `$event->resolveScopeAsync(string $scope, Closure $resolver): void`
+- `$event->defer(Closure $task): void`
 - `$event->getResolvedData(): array<string, mixed>`
 - `$event->getAsyncResolvers(): array<string, Closure>`
+- `$event->getDeferredTasks(): list<Closure>`
+
+#### Using `ScopePlugin` and `ScopeMap`
+
+For dedicated scope bridge plugins, extend `ChernegaSergiy\XAuth\Api\Scope\ScopePlugin`. It loads `config.yml`, constructs a `ScopeMap` (`$this->scopes`) from `<scopes.<key>.enabled>` / `<scopes.<key>.name>`, registers the event listener automatically, and invokes `resolveScopes()` only when at least one mapped scope is requested.
+
+```php
+use ChernegaSergiy\XAuth\Api\Scope\ScopePlugin;
+use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
+use Closure;
+
+final class Main extends ScopePlugin {
+
+    protected function getDefaultScopes(): array {
+        return [
+            'economy' => 'economy',
+            'balance' => 'economy:balance',
+        ];
+    }
+
+    protected function resolveScopes(FetchScopesEvent $event): void {
+        $username = $event->getUsername();
+
+        $event->defer(function (Closure $finish) use ($event, $username): void {
+            $this->db->getBalance($username, function (float $balance) use ($event, $finish): void {
+                $this->scopes->set($event, 'balance', $balance);
+                $this->scopes->set($event, 'economy', ['balance' => $balance]);
+                $finish();
+            });
+        });
+    }
+}
+```
+
+#### Low-level `Listener` example
 
 ```php
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
