@@ -77,7 +77,10 @@ Instead of storing passwords or running database queries inside PocketMine-MP, `
 | Database (`sqlite` / `mysql` / `postgres`), password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check (`strict` / `subnet` / `off`) | `xauthd.toml` |
 | `xauthd` gRPC endpoint & `server_id`, auto-login local token cache, login timeout, forms/titles, restrictions, safe teleport, player visibility, GeoIP, WaterdogPE fix | `plugin_data/XAuth/config.yml` |
 
-Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` and validated against `xauthd` via `ValidateSession(session_token, ip_address)` on join.
+Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` (persisted asynchronously with debouncing and automatic pruning of expired JWTs) and validated against `xauthd` via `ValidateSession(session_token, ip_address)` on join.
+
+> [!TIP]
+> For high-concurrency servers or heavy registration spikes, configure **PostgreSQL** or **MySQL** in `xauthd.toml` instead of SQLite to avoid SQLite write-lock contention.
 
 ## Commands & Permissions
 
