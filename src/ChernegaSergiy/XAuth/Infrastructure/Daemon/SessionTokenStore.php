@@ -29,6 +29,8 @@ namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
 use JsonException;
 use pocketmine\plugin\PluginBase;
+use pocketmine\scheduler\ClosureTask;
+use pocketmine\scheduler\TaskHandler;
 
 /**
  * Persists xauthd session JWTs locally by lowercase username so auto-login
@@ -36,10 +38,15 @@ use pocketmine\plugin\PluginBase;
  */
 class SessionTokenStore {
 
+    private const FLUSH_DELAY_TICKS = 100;
+
     private string $filePath;
 
     /** @var array<string, string> */
     private array $tokens = [];
+
+    private bool $dirty = false;
+    private ?TaskHandler $flushTask = null;
 
     public function __construct(private PluginBase $plugin) {
         $this->filePath = rtrim($this->plugin->getDataFolder(), "/\\") . DIRECTORY_SEPARATOR . "sessions.json";
@@ -47,7 +54,15 @@ class SessionTokenStore {
     }
 
     public function get(string $username): ?string {
-        return $this->tokens[strtolower($username)] ?? null;
+        $key = strtolower($username);
+        $token = $this->tokens[$key] ?? null;
+        if ($token !== null && $this->isTokenExpired($token, time())) {
+            unset($this->tokens[$key]);
+            $this->dirty = true;
+            $this->scheduleFlush();
+            return null;
+        }
+        return $token;
     }
 
     public function set(string $username, string $token): void {
@@ -56,7 +71,8 @@ class SessionTokenStore {
             return;
         }
         $this->tokens[$key] = $token;
-        $this->save();
+        $this->dirty = true;
+        $this->scheduleFlush();
     }
 
     public function remove(string $username): void {
@@ -65,7 +81,26 @@ class SessionTokenStore {
             return;
         }
         unset($this->tokens[$key]);
-        $this->save();
+        $this->dirty = true;
+        $this->scheduleFlush();
+    }
+
+    public function pruneExpired(?int $now = null): int {
+        $cutoff = $now ?? time();
+        $removed = 0;
+
+        foreach ($this->tokens as $key => $token) {
+            if ($this->isTokenExpired($token, $cutoff)) {
+                unset($this->tokens[$key]);
+                $removed++;
+            }
+        }
+
+        if ($removed > 0) {
+            $this->dirty = true;
+        }
+
+        return $removed;
     }
 
     public function load(): void {
@@ -91,6 +126,7 @@ class SessionTokenStore {
                 static fn ($v, $k): bool => is_string($k) && is_string($v) && $v !== "",
                 ARRAY_FILTER_USE_BOTH
             );
+            $this->pruneExpired();
         } catch (JsonException $e) {
             $this->plugin->getLogger()->warning("Failed to parse sessions.json, starting empty: " . $e->getMessage());
             $this->tokens = [];
@@ -98,13 +134,87 @@ class SessionTokenStore {
     }
 
     public function save(): void {
+        if ($this->flushTask !== null) {
+            $this->flushTask->cancel();
+            $this->flushTask = null;
+        }
+
+        if (!$this->dirty && is_file($this->filePath)) {
+            return;
+        }
+
+        $this->pruneExpired();
+
         try {
-            $encoded = json_encode($this->tokens, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+            $encoded = json_encode($this->tokens, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             $this->plugin->getLogger()->error("Failed to encode sessions.json: " . $e->getMessage());
             return;
         }
 
-        @file_put_contents($this->filePath, $encoded, LOCK_EX);
+        $tmpPath = $this->filePath . '.tmp.' . bin2hex(random_bytes(4));
+        if (@file_put_contents($tmpPath, $encoded, LOCK_EX) === false) {
+            $this->plugin->getLogger()->warning("Failed to write temporary session store file: {$tmpPath}");
+            return;
+        }
+        if (!@rename($tmpPath, $this->filePath)) {
+            @unlink($tmpPath);
+            $this->plugin->getLogger()->warning("Failed to replace session store file: {$this->filePath}");
+            return;
+        }
+
+        $this->dirty = false;
+    }
+
+    private function scheduleFlush(): void {
+        if ($this->flushTask !== null) {
+            return;
+        }
+
+        $this->flushTask = $this->plugin->getScheduler()->scheduleDelayedTask(
+            new ClosureTask(function (): void {
+                $this->flushTask = null;
+                $this->flushAsync();
+            }),
+            self::FLUSH_DELAY_TICKS
+        );
+    }
+
+    private function flushAsync(): void {
+        if (!$this->dirty) {
+            return;
+        }
+
+        $this->pruneExpired();
+
+        try {
+            $encoded = json_encode($this->tokens, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            $this->plugin->getLogger()->error("Failed to encode sessions.json: " . $e->getMessage());
+            return;
+        }
+
+        $this->dirty = false;
+        $this->plugin->getServer()->getAsyncPool()->submitTask(new SaveSessionStoreTask($this->filePath, $encoded));
+    }
+
+    private function isTokenExpired(string $token, int $now): bool {
+        $parts = explode('.', $token);
+        if (count($parts) !== 3) {
+            return false;
+        }
+
+        $decoded = base64_decode(strtr($parts[1], '-_', '+/'), true);
+        if ($decoded === false) {
+            return false;
+        }
+
+        try {
+            $claims = json_decode($decoded, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return false;
+        }
+
+        return is_array($claims) && isset($claims['exp']) && is_numeric($claims['exp']) && (int)$claims['exp'] <= $now;
     }
 }
