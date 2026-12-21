@@ -198,7 +198,9 @@ class DaemonRpcThread extends Thread {
                 }
             }
 
+            /** @var array<int, resource> $read */
             $read = [$socket];
+            /** @var array<int, resource>|null $write */
             $write = $writeBuffer !== '' ? [$socket] : null;
             $except = null;
 
