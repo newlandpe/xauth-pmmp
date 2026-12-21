@@ -99,12 +99,26 @@ class PlayerSessionListener implements Listener {
     }
 
     public function onPacketSend(DataPacketSendEvent $event): void {
-        $playerListConfig = (array)$this->plugin->getConfig()->get('player_list_visibility', []);
-        if ((bool)($playerListConfig['hide'] ?? true) === false) {
+        if (!$this->authenticationService->hasUnauthenticatedPlayers()) {
+            return;
+        }
+
+        if (!(bool)$this->plugin->getConfig()->getNested('player_list_visibility.hide', true)) {
             return;
         }
 
         $packets = $event->getPackets();
+        $hasPlayerListAdd = false;
+        foreach ($packets as $packet) {
+            if ($packet instanceof PlayerListPacket && $packet->type === PlayerListPacket::TYPE_ADD) {
+                $hasPlayerListAdd = true;
+                break;
+            }
+        }
+        if (!$hasPlayerListAdd) {
+            return;
+        }
+
         $modifiedPackets = [];
         $hasChanges = false;
 

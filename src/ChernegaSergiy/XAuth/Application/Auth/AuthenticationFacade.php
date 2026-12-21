@@ -98,6 +98,10 @@ class AuthenticationFacade {
         return isset($this->authenticatedPlayers[strtolower($player->getName())]);
     }
 
+    public function hasUnauthenticatedPlayers(): bool {
+        return count($this->authenticatedPlayers) < count($this->plugin->getServer()->getOnlinePlayers());
+    }
+
     /**
      * @return string[]
      */
