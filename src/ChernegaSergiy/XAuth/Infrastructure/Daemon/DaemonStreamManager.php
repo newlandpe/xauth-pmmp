@@ -184,11 +184,6 @@ class DaemonStreamManager {
             return $rpcAddress;
         }
 
-        $legacyAddress = $this->plugin->getConfig()->getNested('xauthd.grpc_address');
-        if (is_string($legacyAddress) && $legacyAddress !== '') {
-            return $legacyAddress;
-        }
-
         return '127.0.0.1:50052';
     }
 
