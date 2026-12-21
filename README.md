@@ -393,15 +393,18 @@ class MyStateRestoreListener implements Listener {
 
 ### FetchScopesEvent
 
-Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the NDJSON-RPC connection. Listeners populate the requested values via `setScopeValue()`, and `xauth-pmmp` immediately replies to `xauthd` with a `SCOPE_DATA_RESPONSE` event.
+Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing custom scopes (such as `economy:balance` or `guilds:name`) and sends a `FETCH_SCOPES` command over the NDJSON-RPC connection. It fires for both **online and offline** players: `getUsername()` is always available, while `getPlayer()` returns `null` when the player is offline. Listeners can populate values synchronously via `setScopeValue()` or asynchronously via `resolveScopeAsync()` (bounded by a 2.5-second timeout, fitting inside `xauthd`'s 3-second window).
 
 **Methods:**
-- `$event->getPlayer(): Player`
+- `$event->getUsername(): string`
+- `$event->getPlayer(): ?Player`
 - `$event->getRequestId(): string`
 - `$event->getRequestedScopes(): string[]`
 - `$event->hasRequestedScope(string $scope): bool`
 - `$event->setScopeValue(string $scope, mixed $value): void`
+- `$event->resolveScopeAsync(string $scope, Closure $resolver): void`
 - `$event->getResolvedData(): array<string, mixed>`
+- `$event->getAsyncResolvers(): array<string, Closure>`
 
 ```php
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
@@ -414,8 +417,13 @@ class EconomyScopeListener implements Listener {
      * @priority NORMAL
      */
     public function onFetchScopes(FetchScopesEvent $event): void {
+        $username = $event->getUsername();
+
         if ($event->hasRequestedScope('economy:balance')) {
-            $event->setScopeValue('economy:balance', 1500.50);
+            // Asynchronous example (e.g. database query via libasynql)
+            $event->resolveScopeAsync('economy:balance', function (Closure $resolve) use ($username): void {
+                $this->db->getBalance($username, static fn (float $balance) => $resolve($balance));
+            });
         }
         if ($event->hasRequestedScope('guilds:name')) {
             $event->setScopeValue('guilds:name', 'Warriors');
