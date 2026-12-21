@@ -41,12 +41,7 @@ class Main extends PluginBase {
             require_once $autoloader;
         }
 
-        if (!$this->checkGrpcRuntime()) {
-            $this->getServer()->getPluginManager()->disablePlugin($this);
-            return;
-        }
-
-        $this->container = new Container($this, is_file($autoloader) ? $autoloader : '');
+        $this->container = new Container($this);
 
         try {
             $this->container->boot();
@@ -63,33 +58,5 @@ class Main extends PluginBase {
 
     public function getContainer(): ?Container {
         return $this->container;
-    }
-
-    private function checkGrpcRuntime(): bool {
-        $missingExtensions = [];
-        if (!extension_loaded("grpc")) {
-            $missingExtensions[] = "grpc";
-        }
-        if (!extension_loaded("protobuf")) {
-            $missingExtensions[] = "protobuf";
-        }
-
-        if ($missingExtensions !== []) {
-            $this->getLogger()->critical(
-                "Missing required PHP extensions: " . implode(", ", $missingExtensions) . ". " .
-                "PocketMine-MP must run on a custom PHP binary compiled with ext-grpc and ext-protobuf to connect to xauthd."
-            );
-            return false;
-        }
-
-        if (!class_exists(\Grpc\BaseStub::class)) {
-            $this->getLogger()->critical(
-                "Missing grpc/grpc Composer dependency (Grpc\\BaseStub not found). " .
-                "Run 'composer install --no-dev' inside the plugin directory."
-            );
-            return false;
-        }
-
-        return true;
     }
 }

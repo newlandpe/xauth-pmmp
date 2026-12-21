@@ -32,16 +32,15 @@ use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\PlayerInfoResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\SessionValidationResult;
 use Generator;
 use pocketmine\plugin\PluginBase;
-use SOFe\AwaitGenerator\Await;
 
 /**
- * Asynchronous unary gRPC client for xauthd backed by PocketMine's AsyncPool.
+ * Asynchronous NDJSON-RPC client for xauthd backed by the persistent DaemonStreamManager socket.
  */
 class XAuthDaemonClient {
 
     public function __construct(
         private PluginBase $plugin,
-        private string $autoloadPath,
+        private DaemonStreamManager $streamManager,
     ) {}
 
     public function getServerId(): string {
@@ -132,28 +131,7 @@ class XAuthDaemonClient {
      * @param array<string, mixed> $args
      */
     private function call(string $method, array $args): Generator {
-        $grpcAddress = (string)($this->plugin->getConfig()->getNested('xauthd.grpc_address') ?? '127.0.0.1:50051');
-        $tlsCaCert = (string)($this->plugin->getConfig()->getNested('xauthd.tls_ca_cert') ?? '');
         $timeoutSeconds = (int)($this->plugin->getConfig()->getNested('xauthd.request_timeout_seconds') ?? 5);
-        $argsJson = json_encode($args, JSON_THROW_ON_ERROR);
-
-        return yield from Await::promise(function ($resolve, $reject) use (
-            $method,
-            $argsJson,
-            $grpcAddress,
-            $tlsCaCert,
-            $timeoutSeconds,
-        ): void {
-            $task = new AsyncGrpcCallTask(
-                $method,
-                $argsJson,
-                $grpcAddress,
-                $tlsCaCert,
-                $timeoutSeconds,
-                $this->autoloadPath,
-            );
-            $task->attachCallbacks($resolve, $reject);
-            $this->plugin->getServer()->getAsyncPool()->submitTask($task);
-        });
+        return yield from $this->streamManager->callRpc($method, $args, $timeoutSeconds);
     }
 }

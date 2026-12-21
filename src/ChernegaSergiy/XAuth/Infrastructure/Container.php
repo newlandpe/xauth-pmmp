@@ -71,7 +71,6 @@ class Container {
 
     public function __construct(
         private PluginBase $plugin,
-        private string $autoloadPath = '',
     ) {}
 
     public function boot(): void {
@@ -90,8 +89,8 @@ class Container {
         );
 
         $this->sessionTokenStore = new SessionTokenStore($this->plugin);
-        $this->daemonClient = new XAuthDaemonClient($this->plugin, $this->autoloadPath);
-        $this->daemonStreamManager = new DaemonStreamManager($this->plugin, $this->autoloadPath);
+        $this->daemonStreamManager = new DaemonStreamManager($this->plugin);
+        $this->daemonClient = new XAuthDaemonClient($this->plugin, $this->daemonStreamManager);
 
         $this->visibilityManager = new VisibilityManager($this->plugin, $this->configData);
         $this->playerStateService = new PlayerStateFacade($this->plugin, $this->visibilityManager);

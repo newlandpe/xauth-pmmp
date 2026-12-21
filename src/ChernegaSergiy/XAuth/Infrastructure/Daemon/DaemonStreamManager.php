@@ -28,33 +28,42 @@ declare(strict_types=1);
 namespace ChernegaSergiy\XAuth\Infrastructure\Daemon;
 
 use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
-use ChernegaSergiy\XAuth\Grpc\CoreCommand\CommandType;
-use ChernegaSergiy\XAuth\Grpc\PluginEvent\EventType;
+use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
+use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\Protocol\CommandType;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\Protocol\EventType;
 use Closure;
+use Generator;
 use JsonException;
 use pmmp\thread\Thread as NativeThread;
 use pmmp\thread\ThreadSafeArray;
 use pocketmine\player\Player;
 use pocketmine\plugin\PluginBase;
 use pocketmine\snooze\SleeperHandlerEntry;
+use SOFe\AwaitGenerator\Await;
 use Throwable;
 
 /**
- * Coordinates the persistent ConnectServer gRPC stream and dispatches
- * incoming CoreCommands onto the PocketMine-MP main thread.
+ * Coordinates the single persistent NDJSON-RPC TCP/TLS connection to xauthd,
+ * multiplexing unary RPC calls, outbound events, and inbound CoreCommands.
  */
 class DaemonStreamManager {
 
-    private ?DaemonStreamThread $thread = null;
-    private ?DaemonEventThread $eventThread = null;
-    private ?ThreadSafeArray $incomingCommands = null;
-    private ?ThreadSafeArray $outgoingEvents = null;
+    private const STATUS_DEADLINE_EXCEEDED = 4;
+    private const STATUS_UNAVAILABLE = 14;
+
+    private ?DaemonRpcThread $thread = null;
+    private ?ThreadSafeArray $outboundQueue = null;
+    private ?ThreadSafeArray $inboundQueue = null;
     private ?SleeperHandlerEntry $sleeperEntry = null;
     private ?Closure $requireReauthHandler = null;
 
+    /** @var array<int, array{0: callable, 1: callable}> */
+    private array $pendingRpcs = [];
+    private int $nextRequestId = 1;
+
     public function __construct(
         private PluginBase $plugin,
-        private string $autoloadPath,
     ) {}
 
     public function setRequireReauthHandler(Closure $handler): void {
@@ -66,59 +75,37 @@ class DaemonStreamManager {
             return;
         }
 
-        $grpcAddress = (string)($this->plugin->getConfig()->getNested('xauthd.grpc_address') ?? '127.0.0.1:50051');
+        $address = $this->resolveRpcAddress();
         $serverId = (string)($this->plugin->getConfig()->getNested('xauthd.server_id') ?? 'pmmp-1');
         $tlsCaCert = (string)($this->plugin->getConfig()->getNested('xauthd.tls_ca_cert') ?? '');
         $reconnectSeconds = (int)($this->plugin->getConfig()->getNested('xauthd.reconnect_interval_seconds') ?? 5);
 
-        $this->incomingCommands = new ThreadSafeArray();
-        $this->outgoingEvents = new ThreadSafeArray();
+        $this->outboundQueue = new ThreadSafeArray();
+        $this->inboundQueue = new ThreadSafeArray();
         $this->sleeperEntry = $this->plugin->getServer()->getTickSleeper()->addNotifier(function (): void {
-            $this->drainIncomingCommands();
+            $this->drainInbound();
         });
 
-        $this->eventThread = new DaemonEventThread(
-            $grpcAddress,
+        $this->thread = new DaemonRpcThread(
+            $address,
             $serverId,
             $tlsCaCert,
             $reconnectSeconds,
-            $this->autoloadPath,
-            $this->outgoingEvents,
-        );
-        $this->eventThread->start(NativeThread::INHERIT_NONE);
-
-        $this->thread = new DaemonStreamThread(
-            $grpcAddress,
-            $serverId,
-            $tlsCaCert,
-            $reconnectSeconds,
-            $this->autoloadPath,
-            $this->incomingCommands,
+            $this->outboundQueue,
+            $this->inboundQueue,
             $this->sleeperEntry,
         );
         $this->thread->start(NativeThread::INHERIT_NONE);
     }
 
     public function stop(): void {
-        if ($this->thread === null && $this->eventThread === null) {
-            return;
+        foreach ($this->pendingRpcs as $callbacks) {
+            $callbacks[1](new DaemonUnavailableException('xauthd client shutting down.', self::STATUS_UNAVAILABLE));
         }
+        $this->pendingRpcs = [];
 
         if ($this->thread !== null) {
             $this->thread->requestStop();
-        }
-
-        if ($this->eventThread !== null) {
-            $this->eventThread->requestStop();
-            try {
-                $this->eventThread->quit();
-            } catch (Throwable) {
-            }
-            $this->eventThread = null;
-            $this->outgoingEvents = null;
-        }
-
-        if ($this->thread !== null) {
             try {
                 $this->thread->quit();
             } catch (Throwable) {
@@ -130,7 +117,25 @@ class DaemonStreamManager {
             $this->plugin->getServer()->getTickSleeper()->removeNotifier($this->sleeperEntry->getNotifierId());
             $this->sleeperEntry = null;
         }
-        $this->incomingCommands = null;
+
+        $this->outboundQueue = null;
+        $this->inboundQueue = null;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function callRpc(string $method, array $params, int $timeoutSeconds): Generator {
+        return yield from Await::promise(function ($resolve, $reject) use ($method, $params, $timeoutSeconds): void {
+            if ($this->thread === null) {
+                $reject(new DaemonUnavailableException('xauthd connection is not running.', self::STATUS_UNAVAILABLE));
+                return;
+            }
+
+            $id = $this->nextRequestId++;
+            $this->pendingRpcs[$id] = [$resolve, $reject];
+            $this->thread->enqueueRpc($id, $method, $params, $timeoutSeconds);
+        });
     }
 
     public function emitPlayerJoin(Player $player): void {
@@ -173,34 +178,80 @@ class DaemonStreamManager {
         );
     }
 
-    private function submitEvent(int $eventType, string $username, string $ipAddress, string $payload): void {
-        $this->eventThread?->enqueue($eventType, $username, $ipAddress, $payload);
+    private function resolveRpcAddress(): string {
+        $rpcAddress = $this->plugin->getConfig()->getNested('xauthd.rpc_address');
+        if (is_string($rpcAddress) && $rpcAddress !== '') {
+            return $rpcAddress;
+        }
+
+        $legacyAddress = $this->plugin->getConfig()->getNested('xauthd.grpc_address');
+        if (is_string($legacyAddress) && $legacyAddress !== '') {
+            return $legacyAddress;
+        }
+
+        return '127.0.0.1:50052';
     }
 
-    private function drainIncomingCommands(): void {
-        if ($this->incomingCommands === null) {
+    private function submitEvent(int $eventType, string $username, string $ipAddress, string $payload): void {
+        $this->thread?->enqueueEvent($eventType, $username, $ipAddress, $payload);
+    }
+
+    private function drainInbound(): void {
+        if ($this->inboundQueue === null) {
             return;
         }
 
-        while (($raw = $this->incomingCommands->shift()) !== null) {
+        while (($raw = $this->inboundQueue->shift()) !== null) {
             if (!is_string($raw)) {
                 continue;
             }
             try {
-                $cmd = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+                $msg = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
             } catch (JsonException) {
                 continue;
             }
-            if (!is_array($cmd)) {
+            if (!is_array($msg)) {
                 continue;
             }
 
-            $type = (int)($cmd['type'] ?? -1);
-            $targetUsername = (string)($cmd['target_username'] ?? '');
-            $payload = (string)($cmd['payload'] ?? '');
+            if (isset($msg['id']) && is_int($msg['id'])) {
+                $this->handleRpcResponse($msg['id'], $msg);
+                continue;
+            }
 
-            $this->handleCommand($type, $targetUsername, $payload);
+            if (isset($msg['command']) && is_array($msg['command'])) {
+                $cmd = $msg['command'];
+                $type = (int)($cmd['type'] ?? -1);
+                $targetUsername = (string)($cmd['target_username'] ?? '');
+                $payload = (string)($cmd['payload'] ?? '');
+                $this->handleCommand($type, $targetUsername, $payload);
+            }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $msg
+     */
+    private function handleRpcResponse(int $id, array $msg): void {
+        $callbacks = $this->pendingRpcs[$id] ?? null;
+        if ($callbacks === null) {
+            return;
+        }
+        unset($this->pendingRpcs[$id]);
+        [$resolve, $reject] = $callbacks;
+
+        if (isset($msg['error']) && is_array($msg['error'])) {
+            $code = (int)($msg['error']['code'] ?? 13);
+            $error = (string)($msg['error']['message'] ?? 'Unknown RPC error');
+            if ($code === self::STATUS_UNAVAILABLE || $code === self::STATUS_DEADLINE_EXCEEDED) {
+                $reject(new DaemonUnavailableException($error, $code));
+            } else {
+                $reject(new AuthStepException($error, $code));
+            }
+            return;
+        }
+
+        $resolve(is_array($msg['result'] ?? null) ? $msg['result'] : []);
     }
 
     private function handleCommand(int $type, string $targetUsername, string $payload): void {
@@ -256,6 +307,11 @@ class DaemonStreamManager {
         $event = new FetchScopesEvent($player, $requestId, $scopes);
         $event->call();
 
-        $this->emitScopeDataResponse($player->getName(), $requestId, $event->getResolvedData());
+        $resolved = $event->getResolvedData();
+        if ($resolved === []) {
+            return;
+        }
+
+        $this->emitScopeDataResponse($player->getName(), $requestId, $resolved);
     }
 }

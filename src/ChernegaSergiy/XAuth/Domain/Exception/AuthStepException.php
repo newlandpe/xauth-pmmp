@@ -27,7 +27,7 @@ declare(strict_types=1);
 
 namespace ChernegaSergiy\XAuth\Domain\Exception;
 
-use ChernegaSergiy\XAuth\Grpc\AuthErrorCode;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\Protocol\AuthErrorCode;
 
 class AuthStepException extends XAuthException {
 

@@ -36,7 +36,7 @@ use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
 use ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
 use ChernegaSergiy\XAuth\Domain\Exception\AuthStepException;
 use ChernegaSergiy\XAuth\Domain\Exception\DaemonUnavailableException;
-use ChernegaSergiy\XAuth\Grpc\AuthErrorCode;
+use ChernegaSergiy\XAuth\Infrastructure\Daemon\Protocol\AuthErrorCode;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\AuthStepResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\Dto\SessionValidationResult;
 use ChernegaSergiy\XAuth\Infrastructure\Daemon\SessionTokenStore;
