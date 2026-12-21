@@ -46,11 +46,11 @@ final class XAuthAPI {
     }
 
     public function isRegistered(string $username): bool {
-        return $this->playerStatusCache->get($username)?->exists ?? false;
+        return $this->playerStatusCache->get($username)->exists ?? false;
     }
 
     public function isLocked(string $username): bool {
-        return $this->playerStatusCache->get($username)?->isBanned ?? false;
+        return $this->playerStatusCache->get($username)->isBanned ?? false;
     }
 
     /**
