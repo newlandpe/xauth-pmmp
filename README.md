@@ -5,14 +5,14 @@
 > [!CAUTION]
 > **Experimental Software Notice**
 >
-> `xauth-pmmp` v2.0 is a rewrite of XAuth designed to operate as a thin PocketMine-MP / Axolotl-PM 5 client plugin for the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) authentication daemon over a single persistent TCP/TLS NDJSON-RPC socket.
+> `xauth-pmmp` v2.0 is a rewrite of XAuth designed to operate as a thin PocketMine-MP / Axolotl-PM 5 client plugin for the centralized [`xauthd`](https://github.com/newlandpe/xauthd) authentication daemon over a single persistent TCP/TLS NDJSON-RPC socket.
 >
 > - **Works out of the box** on standard PocketMine-MP / Axolotl-PM PHP binaries — no `ext-grpc` or `ext-protobuf` required.
 > - Backward compatibility with v1.x local SQLite/MySQL storage is **not** provided; accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`.
 
-[![Build](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/xauth-ecosystem/xauth-pmmp/actions/workflows/build.yml)
+[![Build](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml)
 
-PocketMine-MP / Axolotl-PM 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/xauth-ecosystem/xauthd) Rust daemon.
+PocketMine-MP / Axolotl-PM 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/newlandpe/xauthd) Rust daemon.
 
 ## Features
 
@@ -37,7 +37,7 @@ Instead of storing passwords or running database queries inside PocketMine-MP, `
 
 ## Prerequisites
 
-1. **Running `xauthd` daemon:** Set up and start [`xauthd`](https://github.com/xauth-ecosystem/xauthd) (`rpc_address`, `templates/`, database).
+1. **Running `xauthd` daemon:** Set up and start [`xauthd`](https://github.com/newlandpe/xauthd) (`rpc_address`, `templates/`, database).
 2. **Standard PocketMine-MP / Axolotl-PM 5 PHP binary:** No extra PHP extensions (`ext-grpc` / `ext-protobuf`) are needed; `xauth-pmmp` only uses built-in PHP streams and JSON.
 3. **Virions (if building from source):** `sof3/await-generator`, `jojoe77777/FormAPI`, and `newlandpe/libLanguage`.
 
@@ -95,7 +95,7 @@ Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` 
 Access the public developer API through `Main::getInstance()?->getApi()` instead of reaching into internal container services:
 
 ```php
-use ChernegaSergiy\XAuth\Main as XAuthMain;
+use Newlandpe\XAuth\Main as XAuthMain;
 
 $api = XAuthMain::getInstance()?->getApi();
 if ($api !== null) {
@@ -122,8 +122,8 @@ xauthd:
 When `xauthd.toml` defines a custom step in `register_chain` or `login_chain` (for example `captcha`), `xauthd` returns `next_action = "require_captcha"`. `xauth-pmmp` looks up a registered `AuthenticationStep` with `getId() === 'captcha'`.
 
 ```php
-use ChernegaSergiy\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
-use ChernegaSergiy\XAuth\Main as XAuthMain;
+use Newlandpe\XAuth\Application\Auth\Pipeline\Steps\AuthenticationStep;
+use Newlandpe\XAuth\Main as XAuthMain;
 use pocketmine\player\Player;
 
 class CaptchaStep implements AuthenticationStep {
@@ -154,18 +154,18 @@ Register the step in your plugin's `onEnable()`:
 
 ```php
 $xauth = $this->getServer()->getPluginManager()->getPlugin("XAuth");
-if ($xauth instanceof \ChernegaSergiy\XAuth\Main) {
+if ($xauth instanceof \Newlandpe\XAuth\Main) {
     $xauth->getContainer()?->getAuthenticationFlowManager()->registerAuthenticationStep(new CaptchaStep($xauth));
 }
 ```
 
 ### Protocol Schema
 
-`xauth-pmmp` speaks NDJSON-RPC over TCP/TLS using the same message schema defined in `xauthd`'s `proto/xauth.proto`. Protocol enum constants live under `src/ChernegaSergiy/XAuth/Infrastructure/Daemon/Protocol/`.
+`xauth-pmmp` speaks NDJSON-RPC over TCP/TLS using the same message schema defined in `xauthd`'s `proto/xauth.proto`. Protocol enum constants live under `src/Newlandpe/XAuth/Infrastructure/Daemon/Protocol/`.
 
 ## Events
 
-XAuth dispatches custom PocketMine-MP events under the `ChernegaSergiy\XAuth\Domain\Event` namespace so other plugins can react to authentication lifecycle changes, player state protection, and `xauthd` dynamic OAuth2 scope requests.
+XAuth dispatches custom PocketMine-MP events under the `Newlandpe\XAuth\Domain\Event` namespace so other plugins can react to authentication lifecycle changes, player state protection, and `xauthd` dynamic OAuth2 scope requests.
 
 ### PlayerPreAuthenticateEvent
 
@@ -181,7 +181,7 @@ Dispatched after `xauthd` completes the authentication chain (or validates an au
 - `$event->getKickMessage(): ?string`
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerPreAuthenticateEvent;
 use pocketmine\event\Listener;
 
 class MyPreAuthenticateListener implements Listener {
@@ -213,7 +213,7 @@ Dispatched after a player has been fully authenticated, their session token has 
 - `$event->getLoginType(): string` — `'manual'`, `'auto'`, or `'registration'`
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticateEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerAuthenticateEvent;
 use pocketmine\event\Listener;
 
 class MyAuthenticateListener implements Listener {
@@ -237,7 +237,7 @@ Dispatched when a player completes a registration flow on `xauthd` (right before
 - `$event->getPlayer(): Player`
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerRegisterEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerRegisterEvent;
 use pocketmine\event\Listener;
 use pocketmine\item\VanillaItems;
 
@@ -267,7 +267,7 @@ Dispatched when a player fails an authentication step on `xauthd` (for example, 
 - `$event->getFailedAttempts(): int` — total failed attempts in the player's current authentication flow
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerAuthenticationFailedEvent;
 use pocketmine\event\Listener;
 
 class MyAuthFailedListener implements Listener {
@@ -297,7 +297,7 @@ Dispatched when an unauthenticated player attempts to perform an action. This ev
 - `$event->getActionType(): string`
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerAuthActionEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerAuthActionEvent;
 use pocketmine\event\Listener;
 
 class MyAuthActionListener implements Listener {
@@ -350,7 +350,7 @@ Dispatched when a player is deauthenticated — either via `/logout`, `/xauth st
 - `$event->isQuit(): bool` — `true` if triggered by player disconnect, `false` if logged out while online
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerDeauthenticateEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerDeauthenticateEvent;
 use pocketmine\event\Listener;
 
 class MyDeauthenticateListener implements Listener {
@@ -374,10 +374,10 @@ Dispatched when a player's state (inventory, armor, off-hand, effects, health, h
 
 **Methods:**
 - `$event->getPlayer(): Player`
-- `$event->getState(): ChernegaSergiy\XAuth\Domain\Player\PlayerState` (read-only clone)
+- `$event->getState(): Newlandpe\XAuth\Domain\Player\PlayerState` (read-only clone)
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerStateSaveEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerStateSaveEvent;
 use pocketmine\event\Listener;
 
 class MyStateSaveListener implements Listener {
@@ -399,10 +399,10 @@ Dispatched before a player's saved state is restored after authentication (or on
 
 **Methods:**
 - `$event->getPlayer(): Player`
-- `$event->getState(): ChernegaSergiy\XAuth\Domain\Player\PlayerState`
+- `$event->getState(): Newlandpe\XAuth\Domain\Player\PlayerState`
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\PlayerStateRestoreEvent;
+use Newlandpe\XAuth\Domain\Event\PlayerStateRestoreEvent;
 use pocketmine\event\Listener;
 
 class MyStateRestoreListener implements Listener {
@@ -437,11 +437,11 @@ Dispatched when `xauthd` receives an HTTP `GET /user` OAuth2 request containing 
 
 #### Using `ScopePlugin` and `ScopeMap`
 
-For dedicated scope bridge plugins, extend `ChernegaSergiy\XAuth\Presentation\Scope\ScopePlugin`. It loads `config.yml`, constructs a `ScopeMap` (`$this->scopes`) from `<scopes.<key>.enabled>` / `<scopes.<key>.name>`, registers the event listener automatically, and invokes `resolveScopes()` only when at least one mapped scope is requested.
+For dedicated scope bridge plugins, extend `Newlandpe\XAuth\Presentation\Scope\ScopePlugin`. It loads `config.yml`, constructs a `ScopeMap` (`$this->scopes`) from `<scopes.<key>.enabled>` / `<scopes.<key>.name>`, registers the event listener automatically, and invokes `resolveScopes()` only when at least one mapped scope is requested.
 
 ```php
-use ChernegaSergiy\XAuth\Presentation\Scope\ScopePlugin;
-use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
+use Newlandpe\XAuth\Presentation\Scope\ScopePlugin;
+use Newlandpe\XAuth\Domain\Event\FetchScopesEvent;
 use Closure;
 
 final class Main extends ScopePlugin {
@@ -470,7 +470,7 @@ final class Main extends ScopePlugin {
 #### Low-level `Listener` example
 
 ```php
-use ChernegaSergiy\XAuth\Domain\Event\FetchScopesEvent;
+use Newlandpe\XAuth\Domain\Event\FetchScopesEvent;
 use pocketmine\event\Listener;
 
 class EconomyScopeListener implements Listener {
