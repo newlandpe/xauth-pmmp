@@ -1,5 +1,5 @@
 {
-    "name": "xauth/xauth-pmmp",
+    "name": "newlandpe/xauth-pmmp",
     "description": "A PocketMine-MP authentication plugin powered by the centralized xauthd daemon.",
     "type": "project",
     "license": "LicenseRef-CSSM-Unlimited-2.0",
@@ -22,7 +22,7 @@
     },
     "autoload": {
         "psr-4": {
-            "ChernegaSergiy\\XAuth\\": "src/ChernegaSergiy/XAuth/"
+            "Newlandpe\\XAuth\\": "src/Newlandpe/XAuth/"
         }
     },
     "config": {

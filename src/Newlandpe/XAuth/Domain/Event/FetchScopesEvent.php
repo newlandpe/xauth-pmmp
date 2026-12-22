@@ -1,0 +1,128 @@
+<?php
+
+/*
+ *
+ *  _          _   _     __  __  ____ _      __  __    _         _   _
+ * | |   _   _| |_| |__ |  \/  |/ ___( )___  \ \/ /   / \  _   _| |_| |__
+ * | |  | | | | __| '_ \| |\/| | |   |// __|  \  /   / _ \| | | | __| '_ \
+ * | |__| |_| | |_| | | | |  | | |___  \__ \  /  \  / ___ \ |_| | |_| | | |
+ * |_____\__,_|\__|_| |_|_|  |_|\____| |___/ /_/\_\/_/   \_\__,_|\__|_| |_|
+ *
+ * This program is free software: you can redistribute and/or modify
+ * it under the terms of the CSSM Unlimited License v2.0.
+ *
+ * This license permits unlimited use, modification, and distribution
+ * for any purpose while maintaining authorship attribution.
+ *
+ * The software is provided "as is" without warranty of any kind.
+ *
+ * @author LuthMC
+ * @author Serhii Cherneha
+ * @link https://chernega.eu.org/
+ *
+ *
+ */
+
+declare(strict_types=1);
+
+namespace Newlandpe\XAuth\Domain\Event;
+
+use Closure;
+use pocketmine\event\Event;
+use pocketmine\player\Player;
+
+/**
+ * Dispatched when xauthd requests dynamic OAuth2 scopes (FETCH_SCOPES)
+ * for an online or offline player. Listeners populate values synchronously
+ * via setScopeValue() or asynchronously via resolveScopeAsync().
+ */
+class FetchScopesEvent extends Event {
+
+    /** @var array<string, mixed> */
+    private array $resolvedData = [];
+
+    /** @var array<string, Closure(Closure(mixed): void): void> */
+    private array $asyncResolvers = [];
+
+    /** @var list<Closure(Closure(): void): void> */
+    private array $deferredTasks = [];
+
+    /**
+     * @param string[] $requestedScopes
+     */
+    public function __construct(
+        private readonly string $username,
+        private readonly ?Player $player,
+        private readonly string $requestId,
+        private readonly array $requestedScopes
+    ) {}
+
+    public function getUsername(): string {
+        return $this->username;
+    }
+
+    public function getPlayer(): ?Player {
+        return $this->player;
+    }
+
+    public function getRequestId(): string {
+        return $this->requestId;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getRequestedScopes(): array {
+        return $this->requestedScopes;
+    }
+
+    public function hasRequestedScope(string $scope): bool {
+        return in_array($scope, $this->requestedScopes, true);
+    }
+
+    public function setScopeValue(string $scope, mixed $value): void {
+        $this->resolvedData[$scope] = $value;
+    }
+
+    /**
+     * Registers an asynchronous resolver for a scope. The callback receives a
+     * completion closure `$resolve(mixed $value)` that must be invoked when the
+     * value is ready (passing `null` omits the scope).
+     *
+     * @param Closure(Closure(mixed): void): void $resolver
+     */
+    public function resolveScopeAsync(string $scope, Closure $resolver): void {
+        $this->asyncResolvers[$scope] = $resolver;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getResolvedData(): array {
+        return $this->resolvedData;
+    }
+
+    /**
+     * @return array<string, Closure(Closure(mixed): void): void>
+     */
+    public function getAsyncResolvers(): array {
+        return $this->asyncResolvers;
+    }
+
+    /**
+     * Registers a batch asynchronous task that can populate any number of scopes
+     * via setScopeValue() and must invoke the completion closure `$finish()` when done.
+     *
+     * @param Closure(Closure(): void): void $task
+     */
+    public function defer(Closure $task): void {
+        $this->deferredTasks[] = $task;
+    }
+
+    /**
+     * @return list<Closure(Closure(): void): void>
+     */
+    public function getDeferredTasks(): array {
+        return $this->deferredTasks;
+    }
+}
