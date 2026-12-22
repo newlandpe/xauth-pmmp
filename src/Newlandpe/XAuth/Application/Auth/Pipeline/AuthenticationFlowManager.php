@@ -186,7 +186,11 @@ class AuthenticationFlowManager {
             );
         } catch (AuthStepException $e) {
             $attempts = $context->incrementFailedAttempts();
-            (new PlayerAuthenticationFailedEvent($player, $attempts))->call();
+            $failedEvent = new PlayerAuthenticationFailedEvent($player, $attempts);
+            $failedEvent->call();
+            if ($failedEvent->isCancelled() && !$e->isFatal()) {
+                return;
+            }
             throw $e;
         }
 
@@ -200,12 +204,17 @@ class AuthenticationFlowManager {
 
         if (!$result->success) {
             $attempts = $context->incrementFailedAttempts();
-            (new PlayerAuthenticationFailedEvent($player, $attempts))->call();
-            throw new AuthStepException(
+            $exception = new AuthStepException(
                 $result->message !== '' ? $result->message : 'Authentication step failed.',
                 0,
                 $result->errorCode,
             );
+            $failedEvent = new PlayerAuthenticationFailedEvent($player, $attempts);
+            $failedEvent->call();
+            if ($failedEvent->isCancelled() && !$exception->isFatal()) {
+                return;
+            }
+            throw $exception;
         }
 
         if ($stepType === 'register') {
@@ -213,6 +222,26 @@ class AuthenticationFlowManager {
         }
 
         $this->handleStepResult($player, $result);
+    }
+
+    public function cancelKickTask(Player $player): void {
+        $this->kickTaskManager->cancel($player);
+    }
+
+    public function scheduleKickTask(Player $player): void {
+        $this->kickTaskManager->schedule($player);
+    }
+
+    public function repromptPlayer(Player $player): void {
+        $context = $this->getContextForPlayer($player);
+        if ($context === null || $this->promptHandler === null) {
+            return;
+        }
+
+        $action = $context->getCurrentAction();
+        if ($action === 'require_password' || $action === 'require_register' || $action === 'require_totp') {
+            ($this->promptHandler)($player, $action, $context->getActionMessage(), $context->getActionPayload());
+        }
     }
 
     public function completeStep(Player $player, string $completedStepId): void {
