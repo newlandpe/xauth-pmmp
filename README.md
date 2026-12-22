@@ -10,7 +10,7 @@
 > - **Works out of the box** on standard PocketMine-MP / Axolotl-PM PHP binaries — no `ext-grpc` or `ext-protobuf` required.
 > - Backward compatibility with v1.x local SQLite/MySQL storage is **not** provided; accounts, password hashes, brute-force lockouts, TOTP secrets, and sessions live in `xauthd`.
 
-[![Build](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml)
+[![Build](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml/badge.svg)](https://github.com/newlandpe/xauth-pmmp/actions/workflows/build.yml)
 
 PocketMine-MP / Axolotl-PM 5 authentication plugin powered by the centralized [`xauthd`](https://github.com/newlandpe/xauthd) Rust daemon.
 
