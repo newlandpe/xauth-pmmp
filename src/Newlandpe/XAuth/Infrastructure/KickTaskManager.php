@@ -54,6 +54,7 @@ class KickTaskManager {
     }
 
     public function schedule(Player $player): void {
+        $this->cancel($player);
         $loginTimeout = (int)($this->configData->getNested("session.login-timeout") ?? 30);
         if ($loginTimeout > 0) {
             $message = $this->translator->translateFor($player, "messages.login_timeout");
