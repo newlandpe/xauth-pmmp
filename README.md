@@ -106,6 +106,15 @@ if ($api !== null) {
 }
 ```
 
+Additional flow & prompt helpers on `XAuthAPI`:
+
+- `$api->registerAuthenticationStep(AuthenticationStep $step): void` — register a custom step for `xauthd` `[auth_flow]` chains.
+- `$api->completeAuthenticationStep(Player $player, string $stepId): void` — mark a custom step as completed.
+- `$api->skipAuthenticationStep(Player $player, string $stepId): void` — skip a custom step.
+- `$api->cancelLoginTimeout(Player $player): void` — pause the active login kick timer (e.g., while showing a manual captcha).
+- `$api->restartLoginTimeout(Player $player): void` — cancel any existing timer and restart `session.login-timeout`.
+- `$api->repromptPlayer(Player $player): void` — resend the active prompt (`require_password`, `require_register`, or `require_totp`) using forms/titles/messages.
+
 ### Daemon RPC Authentication (`xauthd.rpc_secret`)
 
 When `network.rpc_secret` is configured in `xauthd.toml`, set the matching value in `plugin_data/XAuth/config.yml`:
@@ -260,7 +269,7 @@ class MyRegisterListener implements Listener {
 
 ### PlayerAuthenticationFailedEvent
 
-Dispatched when a player fails an authentication step on `xauthd` (for example, submitting an incorrect password, invalid TOTP code, or hitting an `xauthd` error status).
+Dispatched when a player fails an authentication step on `xauthd` (for example, submitting an incorrect password, invalid TOTP code, or hitting an `xauthd` error status). This event is **cancellable** for non-fatal failures — cancelling suppresses the error message and automatic form reopen (fatal errors such as account lockouts and rate limits still kick the player).
 
 **Methods:**
 - `$event->getPlayer(): Player`
