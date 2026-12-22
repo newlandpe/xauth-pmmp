@@ -71,4 +71,16 @@ final class XAuthAPI {
     public function skipAuthenticationStep(Player $player, string $stepId): void {
         $this->authenticationFlowManager->skipStep($player, $stepId);
     }
+
+    public function cancelLoginTimeout(Player $player): void {
+        $this->authenticationFlowManager->cancelKickTask($player);
+    }
+
+    public function restartLoginTimeout(Player $player): void {
+        $this->authenticationFlowManager->scheduleKickTask($player);
+    }
+
+    public function repromptPlayer(Player $player): void {
+        $this->authenticationFlowManager->repromptPlayer($player);
+    }
 }
