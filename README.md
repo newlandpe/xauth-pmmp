@@ -43,6 +43,8 @@ Instead of storing passwords or running database queries inside PocketMine-MP, `
 
 ## Installation
 
+To bring XAuth online, install the plugin and connect it to your `xauthd` instance:
+
 1. Clone or download `xauth-pmmp` into your server's plugin workspace (or drop the prebuilt `XAuth.phar` into `plugins/`).
 2. Start your PocketMine-MP / Axolotl-PM server once to generate `plugin_data/XAuth/config.yml`, then stop it.
 3. Edit `plugin_data/XAuth/config.yml` to point to your `xauthd` NDJSON-RPC instance:
