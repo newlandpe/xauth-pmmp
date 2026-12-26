@@ -105,46 +105,60 @@ class AuthenticationFlowManager {
         unset($this->playerContexts[strtolower($player->getName())]);
     }
 
-    public function startAuthenticationFlow(Player $player): void {
-        $playerName = strtolower($player->getName());
-        $this->playerContexts[$playerName] = new AuthenticationContext();
+    private function protectAndHidePlayer(Player $player): void {
         $this->playerStateService->protectPlayer($player);
         $this->visibilityManager->updatePlayerVisibility(
             $player,
             fn (Player $p): bool => $this->authenticationService->isPlayerAuthenticated($p)
         );
+    }
 
-        Await::f2c(function () use ($player): Generator {
+    public function startAuthenticationFlow(Player $player): void {
+        $playerName = strtolower($player->getName());
+        $this->playerContexts[$playerName] = new AuthenticationContext();
+
+        $autoLoginEnabled = (bool)($this->plugin->getConfig()->getNested('xauthd.auto_login_enabled') ?? true);
+        $cachedToken = $autoLoginEnabled ? $this->sessionTokenStore->get($player->getName()) : null;
+        if ($cachedToken === '') {
+            $cachedToken = null;
+        }
+
+        if ($cachedToken === null) {
+            $this->protectAndHidePlayer($player);
+        }
+
+        Await::f2c(function () use ($player, $cachedToken): Generator {
             $ip = $player->getNetworkSession()->getIp();
-            $autoLoginEnabled = (bool)($this->plugin->getConfig()->getNested('xauthd.auto_login_enabled') ?? true);
 
-            if ($autoLoginEnabled) {
-                $cachedToken = $this->sessionTokenStore->get($player->getName());
-                if ($cachedToken !== null && $cachedToken !== '') {
-                    try {
-                        /** @var SessionValidationResult $validation */
-                        $validation = yield from $this->daemonClient->validateSession($cachedToken, $ip);
-                        if (!$player->isOnline()) {
-                            return;
-                        }
-                        if ($validation->isValid) {
-                            $context = $this->getContextForPlayer($player);
-                            if ($context !== null) {
-                                $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
-                                $player->sendMessage($this->translator->translateFor($player, 'messages.auto_login_success'));
-                                $this->titleService->sendTitle($player, 'auto_login_success', 2 * 20);
-                                $this->finalizeFlow($player, '');
-                            }
-                            return;
-                        }
-                        $this->sessionTokenStore->remove($player->getName());
-                    } catch (DaemonUnavailableException $e) {
-                        $this->handleDaemonError($player, $e);
+            if ($cachedToken !== null) {
+                try {
+                    /** @var SessionValidationResult $validation */
+                    $validation = yield from $this->daemonClient->validateSession($cachedToken, $ip);
+                    if (!$player->isOnline()) {
                         return;
-                    } catch (Throwable) {
-                        $this->sessionTokenStore->remove($player->getName());
                     }
+                    if ($validation->isValid) {
+                        $context = $this->getContextForPlayer($player);
+                        if ($context !== null) {
+                            $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
+                            $player->sendMessage($this->translator->translateFor($player, 'messages.auto_login_success'));
+                            $this->titleService->sendTitle($player, 'auto_login_success', 2 * 20);
+                            $this->finalizeFlow($player, '');
+                        }
+                        return;
+                    }
+                    $this->sessionTokenStore->remove($player->getName());
+                } catch (DaemonUnavailableException $e) {
+                    $this->handleDaemonError($player, $e);
+                    return;
+                } catch (Throwable) {
+                    $this->sessionTokenStore->remove($player->getName());
                 }
+
+                if (!$player->isOnline()) {
+                    return;
+                }
+                $this->protectAndHidePlayer($player);
             }
 
             try {
