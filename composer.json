@@ -14,7 +14,8 @@
         }
     ],
     "require": {
-        "php": ">=8.2"
+        "php": ">=8.2",
+        "bstats/pocketmine-mp": "^1.0"
     },
     "require-dev": {
         "pocketmine/pocketmine-mp": "^5.3.0",
