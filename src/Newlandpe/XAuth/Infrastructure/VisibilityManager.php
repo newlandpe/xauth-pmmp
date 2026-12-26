@@ -56,6 +56,11 @@ class VisibilityManager {
         $config = $this->configData;
 
         if ($observerAuthenticated) {
+            $hideFromList = !$subjectAuthenticated && (bool)$config->getNested('player_list_visibility.hide', true);
+            if (!$hideFromList) {
+                $this->showInPlayerList($observer, $subject);
+            }
+
             $inWorldMode = strtolower((string)($config->getNested('in_world_visibility.mode') ?? 'packets'));
             if ($subjectAuthenticated) {
                 $observer->showPlayer($subject);
@@ -73,22 +78,23 @@ class VisibilityManager {
                 }
             }
 
-            if (!$subjectAuthenticated && (bool)$config->getNested('player_list_visibility.hide', true)) {
+            if ($hideFromList) {
                 $this->hideFromPlayerList($observer, $subject);
-            } else {
-                $this->showInPlayerList($observer, $subject);
             }
         } else {
+            $hideFromList = (bool)$config->getNested('player_list_visibility.hide_others_from_unauthenticated', false);
+            if (!$hideFromList) {
+                $this->showInPlayerList($observer, $subject);
+            }
+
             if ($config->getNested('in_world_visibility.hide_others_from_unauthenticated', true)) {
                 $observer->hidePlayer($subject);
             } else {
                 $observer->showPlayer($subject);
             }
 
-            if ($config->getNested('player_list_visibility.hide_others_from_unauthenticated', false)) {
+            if ($hideFromList) {
                 $this->hideFromPlayerList($observer, $subject);
-            } else {
-                $this->showInPlayerList($observer, $subject);
             }
         }
     }
