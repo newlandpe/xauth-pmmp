@@ -45,10 +45,16 @@ class VisibilityManager {
     ) {}
 
     public function updatePlayerVisibility(Player $targetPlayer, Closure $isAuthenticated): void {
-        foreach ($this->plugin->getServer()->getOnlinePlayers() as $otherPlayer) {
-            if ($targetPlayer === $otherPlayer) continue;
+        $targetAuthenticated = (bool)$isAuthenticated($targetPlayer);
 
-            $this->resolveVisibility($otherPlayer, $targetPlayer, $isAuthenticated($otherPlayer), $isAuthenticated($targetPlayer));
+        foreach ($this->plugin->getServer()->getOnlinePlayers() as $otherPlayer) {
+            if ($targetPlayer === $otherPlayer) {
+                continue;
+            }
+
+            $otherAuthenticated = (bool)$isAuthenticated($otherPlayer);
+            $this->resolveVisibility($otherPlayer, $targetPlayer, $otherAuthenticated, $targetAuthenticated);
+            $this->resolveVisibility($targetPlayer, $otherPlayer, $targetAuthenticated, $otherAuthenticated);
         }
     }
 
