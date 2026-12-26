@@ -129,8 +129,9 @@ class VisibilityManager {
                 PlayerListEntry::createAdditionEntry(
                     $subject->getUniqueId(),
                     $subject->getId(),
-                    $subject->getName(),
-                    $skinData
+                    $subject->getDisplayName(),
+                    $skinData,
+                    $subject->getXuid()
                 )
             ])]
         );
