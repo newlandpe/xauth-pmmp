@@ -30,7 +30,6 @@ namespace Newlandpe\XAuth\Application\Player;
 use Newlandpe\XAuth\Domain\Event\PlayerStateRestoreEvent;
 use Newlandpe\XAuth\Domain\Event\PlayerStateSaveEvent;
 use Newlandpe\XAuth\Domain\Player\PlayerState;
-use Newlandpe\XAuth\Infrastructure\VisibilityManager;
 use pocketmine\entity\effect\EffectInstance;
 use pocketmine\entity\effect\VanillaEffects;
 use pocketmine\player\GameMode;
@@ -41,14 +40,12 @@ use pocketmine\world\Position;
 class PlayerStateFacade {
 
     private PluginBase $plugin;
-    private VisibilityManager $visibilityService;
 
     /** @var array<string, PlayerState> */
     private array $protectedStates = [];
 
-    public function __construct(PluginBase $plugin, VisibilityManager $visibilityService) {
+    public function __construct(PluginBase $plugin) {
         $this->plugin = $plugin;
-        $this->visibilityService = $visibilityService;
     }
 
     public function protectPlayer(Player $player): void {
@@ -87,8 +84,6 @@ class PlayerStateFacade {
         if ((bool)$this->plugin->getConfig()->get('apply_blindness', true)) {
             $player->getEffects()->add(new EffectInstance(VanillaEffects::BLINDNESS(), 2147483647, 0, false));
         }
-
-        $this->visibilityService->updatePlayerVisibility($player, fn (): bool => false);
     }
 
     public function savePlayerState(Player $player): void {

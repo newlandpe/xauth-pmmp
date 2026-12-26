@@ -98,7 +98,7 @@ class Container {
         $this->playerStatusCache = new PlayerStatusCache($this->daemonClient);
 
         $this->visibilityManager = new VisibilityManager($this->plugin, $this->configData);
-        $this->playerStateService = new PlayerStateFacade($this->plugin, $this->visibilityManager);
+        $this->playerStateService = new PlayerStateFacade($this->plugin);
         $this->titleService = new TitleService($this->plugin, $this->languageMessages);
         $this->kickTaskManager = new KickTaskManager($this->plugin, $this->configData, $this->languageMessages);
         $this->pluginControlService = new PluginControlService($this->plugin, $this->visibilityManager);
