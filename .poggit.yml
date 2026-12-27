@@ -14,3 +14,4 @@ projects:
       - src: newlandpe/libLanguage/libLanguage
         version: ^0.3.0
         ref: main
+...
