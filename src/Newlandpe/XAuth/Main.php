@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Newlandpe\XAuth;
 
+use bStats\PocketmineMp\Metrics;
 use Newlandpe\XAuth\Application\XAuthAPI;
 use Newlandpe\XAuth\Infrastructure\Container;
 use pocketmine\plugin\PluginBase;
@@ -49,6 +50,7 @@ class Main extends PluginBase {
             $this->container->boot();
             $this->container->registerFramework();
             self::$instance = $this;
+            new Metrics($this, 36307);
         } catch (Throwable $e) {
             $this->getLogger()->error("Failed to initialize: " . $e->getMessage());
             $this->getServer()->getPluginManager()->disablePlugin($this);
