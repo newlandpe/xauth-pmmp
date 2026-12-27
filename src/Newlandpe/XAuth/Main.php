@@ -50,7 +50,11 @@ class Main extends PluginBase {
             $this->container->boot();
             $this->container->registerFramework();
             self::$instance = $this;
-            new Metrics($this, 36307);
+            try {
+                new Metrics($this, 36307);
+            } catch (Throwable $e) {
+                $this->getLogger()->warning("Failed to initialize bStats metrics: " . $e->getMessage());
+            }
         } catch (Throwable $e) {
             $this->getLogger()->error("Failed to initialize: " . $e->getMessage());
             $this->getServer()->getPluginManager()->disablePlugin($this);
