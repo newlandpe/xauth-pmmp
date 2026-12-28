@@ -179,6 +179,10 @@ class XAuthCommand extends Command implements PluginOwned {
                                 $player->sendMessage($this->translator->translateFor($player, 'messages.session_ended_by_admin'));
                                 $this->authenticationFlowManager->startAuthenticationFlow($player);
                             }
+                        },
+                        function (\Throwable $e) use ($sender): void {
+                            $sender->sendMessage($this->translator->translateFor($sender, 'messages.unexpected_error'));
+                            $this->plugin->getLogger()->error('Failed to end player session: ' . $e->getMessage());
                         }
                     );
                 } else {

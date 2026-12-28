@@ -38,6 +38,7 @@ use Newlandpe\XAuth\Infrastructure\Daemon\Dto\PlayerInfoResult;
 use Newlandpe\XAuth\Infrastructure\Daemon\SessionTokenStore;
 use Newlandpe\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
 use Newlandpe\XAuth\Infrastructure\KickTaskManager;
+use Newlandpe\XAuth\Infrastructure\Network\ProxyConnections;
 use Newlandpe\XAuth\Infrastructure\VisibilityManager;
 use Newlandpe\XAuth\Presentation\Title\TitleService;
 use Generator;
@@ -58,6 +59,7 @@ class AuthenticationFacade {
         private VisibilityManager $playerVisibilityService,
         private TitleService $titleManager,
         private KickTaskManager $kickTaskManager,
+        private ProxyConnections $proxyConnections,
     ) {}
 
     public function finalizeAuthentication(
@@ -109,11 +111,23 @@ class AuthenticationFacade {
         return array_keys($this->authenticatedPlayers);
     }
 
+    public function proxyConnectionId(Player $player): ?string {
+        return $this->proxyConnections->get($player->getNetworkSession());
+    }
+
     public function handleLogout(Player $player): Generator {
         $token = $this->sessionTokenStore->get($player->getName());
-        $this->sessionTokenStore->remove($player->getName());
-
-        if ($token !== null && $token !== '') {
+        $connectionId = $this->proxyConnectionId($player);
+        if ($connectionId !== null) {
+            // The destination backend never receives the issuing backend's JWT.
+            $ended = yield from $this->daemonClient->endProxySession(
+                $player->getName(), $player->getNetworkSession()->getIp(), $connectionId
+            );
+            if (!$ended) {
+                // An expired or already revoked session has nothing left to end.
+                $this->plugin->getLogger()->debug('No valid proxy session at logout');
+            }
+        } elseif ($token !== null && $token !== '') {
             try {
                 yield from $this->daemonClient->endSession($player->getName(), $token);
             } catch (Throwable $e) {
@@ -123,6 +137,7 @@ class AuthenticationFacade {
             }
         }
 
+        $this->sessionTokenStore->remove($player->getName());
         if (!$player->isOnline()) {
             return;
         }

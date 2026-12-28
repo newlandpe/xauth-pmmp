@@ -16,6 +16,11 @@ xauthd:
   reconnect_interval_seconds: 5
   # Enable auto-login by validating locally cached session tokens via xauthd ValidateSession
   auto_login_enabled: true
+  # Resume a login across backends on the same WaterdogPE connection.
+  # Requires a shared RPC secret and forced WaterdogPE connections.
+  network_sessions:
+    enabled: false
+    provider: "waterdogpe"
   # If true, custom steps from xauthd (e.g. "captcha") with no registered PMMP handler auto-complete.
   # If false, players are kicked when a required custom step has no handler.
   auto_complete_unhandled_steps: false

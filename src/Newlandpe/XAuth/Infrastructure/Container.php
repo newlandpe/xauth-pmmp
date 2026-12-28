@@ -94,7 +94,7 @@ class Container {
             $language
         );
 
-        $this->proxyConnections = new ProxyConnections();
+        $this->proxyConnections = new ProxyConnections($this->plugin);
         $this->sessionTokenStore = new SessionTokenStore($this->plugin);
         $this->daemonStreamManager = new DaemonStreamManager($this->plugin);
         $this->daemonClient = new XAuthDaemonClient($this->plugin, $this->daemonStreamManager);
@@ -114,6 +114,7 @@ class Container {
             $this->visibilityManager,
             $this->titleService,
             $this->kickTaskManager,
+            $this->proxyConnections,
         );
 
         $this->authenticationFlowManager = new AuthenticationFlowManager(

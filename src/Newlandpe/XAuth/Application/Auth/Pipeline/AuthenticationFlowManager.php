@@ -113,58 +113,48 @@ class AuthenticationFlowManager {
         );
     }
 
-    public function startAuthenticationFlow(Player $player): void {
-        $playerName = strtolower($player->getName());
-        $this->playerContexts[$playerName] = new AuthenticationContext();
+    public function startAuthenticationFlow(Player $player, bool $allowResume = false): void {
+        $context = new AuthenticationContext();
+        $this->playerContexts[strtolower($player->getName())] = $context;
+        $connectionId = $allowResume ? $this->authenticationService->proxyConnectionId($player) : null;
+        $autoLogin = $allowResume && (bool)$this->plugin->getConfig()->getNested('xauthd.auto_login_enabled', true);
+        $cachedToken = $autoLogin ? $this->sessionTokenStore->get($player->getName()) : null;
 
-        $autoLoginEnabled = (bool)($this->plugin->getConfig()->getNested('xauthd.auto_login_enabled') ?? true);
-        $cachedToken = $autoLoginEnabled ? $this->sessionTokenStore->get($player->getName()) : null;
-        if ($cachedToken === '') {
-            $cachedToken = null;
-        }
-
-        if ($cachedToken === null) {
-            $this->protectAndHidePlayer($player);
-        }
-
-        Await::f2c(function () use ($player, $cachedToken): Generator {
+        Await::f2c(function () use ($player, $context, $connectionId, $cachedToken): Generator {
             $ip = $player->getNetworkSession()->getIp();
+            $username = $player->getName();
+            try {
+                // A transfer takes precedence over any older server-local cache.
+                if ($connectionId !== null) {
+                    $session = yield from $this->daemonClient->resumeProxySession($username, $ip, $connectionId);
+                    if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
+                        return;
+                    }
+                    if ($session->isValid && strcasecmp($session->username, $username) === 0) {
+                        $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
+                        yield from $this->finalizeFlow($player, '');
+                        return;
+                    }
+                }
 
-            if ($cachedToken !== null) {
-                try {
+                if ($cachedToken !== null && $cachedToken !== '') {
                     /** @var SessionValidationResult $validation */
                     $validation = yield from $this->daemonClient->validateSession($cachedToken, $ip);
-                    if (!$player->isOnline()) {
+                    if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
                         return;
                     }
-                    if ($validation->isValid) {
-                        $context = $this->getContextForPlayer($player);
-                        if ($context !== null) {
-                            $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
-                            $player->sendMessage($this->translator->translateFor($player, 'messages.auto_login_success'));
-                            $this->titleService->sendTitle($player, 'auto_login_success', 2 * 20);
-                            $this->finalizeFlow($player, '');
-                        }
+                    if ($validation->isValid && strcasecmp($validation->username, $username) === 0) {
+                        $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO);
+                        yield from $this->finalizeFlow($player, $cachedToken);
                         return;
                     }
-                    $this->sessionTokenStore->remove($player->getName());
-                } catch (DaemonUnavailableException $e) {
-                    $this->handleDaemonError($player, $e);
-                    return;
-                } catch (Throwable) {
-                    $this->sessionTokenStore->remove($player->getName());
+                    $this->sessionTokenStore->remove($username);
                 }
 
-                if (!$player->isOnline()) {
-                    return;
-                }
                 $this->protectAndHidePlayer($player);
-            }
-
-            try {
                 /** @var AuthStepResult $result */
                 $result = yield from $this->daemonClient->processAuthStep($player->getName(), $ip, 'init');
-                if (!$player->isOnline()) {
+                if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
                     return;
                 }
                 if (!$result->success) {
@@ -174,9 +164,11 @@ class AuthenticationFlowManager {
                         $result->errorCode,
                     );
                 }
-                $this->handleStepResult($player, $result);
+                yield from $this->handleStepResult($player, $result);
             } catch (Throwable $e) {
-                $this->handleDaemonError($player, $e);
+                if ($player->isOnline() && $this->getContextForPlayer($player) === $context) {
+                    $this->handleDaemonError($player, $e);
+                }
             }
         });
     }
@@ -208,7 +200,7 @@ class AuthenticationFlowManager {
             throw $e;
         }
 
-        if (!$player->isOnline()) {
+        if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
             return;
         }
 
@@ -235,7 +227,7 @@ class AuthenticationFlowManager {
             $context->setLoginType(PlayerPreAuthenticateEvent::LOGIN_TYPE_REGISTRATION);
         }
 
-        $this->handleStepResult($player, $result);
+        yield from $this->handleStepResult($player, $result);
     }
 
     public function cancelKickTask(Player $player): void {
@@ -288,7 +280,7 @@ class AuthenticationFlowManager {
         });
     }
 
-    private function handleStepResult(Player $player, AuthStepResult $result): void {
+    private function handleStepResult(Player $player, AuthStepResult $result): Generator {
         $context = $this->getContextForPlayer($player);
         if ($context === null) {
             return;
@@ -302,7 +294,7 @@ class AuthenticationFlowManager {
         $context->setActionPayload($result->actionPayload);
 
         if ($result->nextAction === 'authenticated') {
-            $this->finalizeFlow($player, $result->sessionToken);
+            yield from $this->finalizeFlow($player, $result->sessionToken);
             return;
         }
 
@@ -356,7 +348,7 @@ class AuthenticationFlowManager {
         $player->kick($this->translator->translateFor($player, 'messages.unexpected_error'));
     }
 
-    private function finalizeFlow(Player $player, string $sessionToken): void {
+    private function finalizeFlow(Player $player, string $sessionToken): Generator {
         $context = $this->getContextForPlayer($player);
         if ($context === null) {
             return;
@@ -373,9 +365,36 @@ class AuthenticationFlowManager {
             return;
         }
 
+        if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
+            return;
+        }
+        $connectionId = $this->authenticationService->proxyConnectionId($player);
+        if ($connectionId !== null && $sessionToken !== '') {
+            // Wait until the binding is visible to other servers before firing PlayerAuthenticateEvent.
+            try {
+                $bound = yield from $this->daemonClient->bindProxySession(
+                    $player->getName(), $player->getNetworkSession()->getIp(), $connectionId, $sessionToken
+                );
+                if (!$bound->isValid || strcasecmp($bound->username, $player->getName()) !== 0) {
+                    throw new AuthStepException('xauthd rejected proxy session binding.');
+                }
+            } catch (Throwable $e) {
+                if ($player->isOnline() && $this->getContextForPlayer($player) === $context) {
+                    $this->handleDaemonError($player, $e);
+                }
+                return;
+            }
+            if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
+                return;
+            }
+        }
+
         $this->authenticationService->finalizeAuthentication($player, $context, $sessionToken);
 
-        if ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_REGISTRATION) {
+        if ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_AUTO) {
+            $player->sendMessage($this->translator->translateFor($player, 'messages.auto_login_success'));
+            $this->titleService->sendTitle($player, 'auto_login_success', 2 * 20);
+        } elseif ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_REGISTRATION) {
             $player->sendMessage($this->translator->translateFor($player, 'messages.register_success'));
             $this->titleService->sendTitle($player, 'register_success', 2 * 20);
         } elseif ($loginType === PlayerPreAuthenticateEvent::LOGIN_TYPE_MANUAL) {

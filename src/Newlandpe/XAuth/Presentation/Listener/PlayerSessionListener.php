@@ -90,7 +90,7 @@ class PlayerSessionListener implements Listener {
             return;
         }
 
-        $this->authenticationFlowManager->startAuthenticationFlow($player);
+        $this->authenticationFlowManager->startAuthenticationFlow($player, allowResume: true);
     }
 
     public function onPlayerQuit(PlayerQuitEvent $event): void {
