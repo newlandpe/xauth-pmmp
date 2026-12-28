@@ -82,8 +82,42 @@ class XAuthDaemonClient {
             'ip_address' => $ipAddress,
         ]);
 
+        return $this->sessionResult($data);
+    }
+
+    /** @return Generator<mixed, mixed, mixed, SessionValidationResult> */
+    public function bindProxySession(string $username, string $ipAddress, string $connectionId, string $sessionToken): Generator {
+        $params = $this->proxyParams($username, $ipAddress, $connectionId);
+        $params['session_token'] = $sessionToken;
+        $data = yield from $this->call('BindProxySession', $params);
+        return $this->sessionResult($data);
+    }
+
+    /** @return Generator<mixed, mixed, mixed, SessionValidationResult> */
+    public function resumeProxySession(string $username, string $ipAddress, string $connectionId): Generator {
+        $data = yield from $this->call('ResumeProxySession', $this->proxyParams($username, $ipAddress, $connectionId));
+        return $this->sessionResult($data);
+    }
+
+    /** @return Generator<mixed, mixed, mixed, bool> */
+    public function endProxySession(string $username, string $ipAddress, string $connectionId): Generator {
+        $data = yield from $this->call('EndSession', $this->proxyParams($username, $ipAddress, $connectionId));
+        return ($data['success'] ?? false) === true;
+    }
+
+    /** @return array<string, string> */
+    private function proxyParams(string $username, string $ipAddress, string $connectionId): array {
+        return [
+            'username' => $username,
+            'ip_address' => $ipAddress,
+            'connection_id' => $connectionId,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    private function sessionResult(array $data): SessionValidationResult {
         return new SessionValidationResult(
-            (bool)($data['is_valid'] ?? false),
+            ($data['is_valid'] ?? false) === true,
             (string)($data['username'] ?? ''),
             (int)($data['expires_at'] ?? 0),
         );
