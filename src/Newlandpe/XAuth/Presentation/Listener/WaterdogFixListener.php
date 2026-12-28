@@ -29,6 +29,7 @@ namespace Newlandpe\XAuth\Presentation\Listener;
 
 use Newlandpe\Language\TranslatorInterface;
 use Newlandpe\XAuth\Infrastructure\Network\Handler\WaterdogExtrasLoginPacketHandler;
+use Newlandpe\XAuth\Infrastructure\Network\ProxyConnections;
 use pocketmine\event\Listener;
 use pocketmine\event\server\DataPacketReceiveEvent;
 use pocketmine\network\mcpe\JwtException;
@@ -45,6 +46,7 @@ class WaterdogFixListener implements Listener {
     public function __construct(
         private PluginBase $plugin,
         private TranslatorInterface $translator,
+        private ProxyConnections $connections,
     ) {}
 
     /**
@@ -56,7 +58,7 @@ class WaterdogFixListener implements Listener {
         $packet = $event->getPacket();
         if ($packet instanceof LoginPacket) {
             try {
-                [, $clientData,] = JwtUtils::parse($packet->clientDataJwt);
+                [$header, $clientData,] = JwtUtils::parse($packet->clientDataJwt);
             } catch (JwtException $e) {
                 throw PacketHandlingException::wrap($e);
             }
@@ -76,6 +78,17 @@ class WaterdogFixListener implements Listener {
                 $kickMessage = $this->translator->translate($this->translator->getDefaultLocale(), "messages.waterdog_kick_message", [], null);
                 $event->getOrigin()->disconnect($kickMessage);
                 return;
+            }
+
+            if (
+                $forceWaterdog
+                && !$event->isCancelled()
+                && $event->getOrigin()->getIp() === $waterdogBindAddress
+                && is_string($header['x5u'] ?? null)
+                && is_string($clientData['Waterdog_IP'] ?? null)
+                && filter_var($clientData['Waterdog_IP'], FILTER_VALIDATE_IP) !== false
+            ) {
+                $this->connections->remember($event->getOrigin(), $header['x5u']);
             }
 
             if (isset($clientData["Waterdog_IP"])) {

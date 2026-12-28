@@ -52,6 +52,7 @@ use Newlandpe\XAuth\Presentation\Listener\WaterdogFixListener;
 use Newlandpe\XAuth\Presentation\Title\TitleService;
 use Ifera\ScoreHud\ScoreHud;
 use pocketmine\player\Player;
+use Newlandpe\XAuth\Infrastructure\Network\ProxyConnections;
 use pocketmine\plugin\PluginBase;
 use pocketmine\utils\Config;
 
@@ -60,6 +61,7 @@ class Container {
     private Config $configData;
     private TranslatorInterface $languageMessages;
     private SessionTokenStore $sessionTokenStore;
+    private ProxyConnections $proxyConnections;
     private XAuthDaemonClient $daemonClient;
     private PlayerStatusCache $playerStatusCache;
     private DaemonStreamManager $daemonStreamManager;
@@ -92,6 +94,7 @@ class Container {
             $language
         );
 
+        $this->proxyConnections = new ProxyConnections();
         $this->sessionTokenStore = new SessionTokenStore($this->plugin);
         $this->daemonStreamManager = new DaemonStreamManager($this->plugin);
         $this->daemonClient = new XAuthDaemonClient($this->plugin, $this->daemonStreamManager);
@@ -190,7 +193,7 @@ class Container {
                 );
             }
             $pluginManager->registerEvents(
-                new WaterdogFixListener($this->plugin, $this->languageMessages),
+                new WaterdogFixListener($this->plugin, $this->languageMessages, $this->proxyConnections),
                 $this->plugin
             );
             $this->plugin->getLogger()->info('WaterdogPE fix enabled!');
