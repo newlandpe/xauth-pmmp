@@ -75,17 +75,17 @@ Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` 
 
 ## Commands & Permissions
 
-| Command | Description | Permission | Default |
+| Command | Permission | Default | Description |
 | --- | --- | --- | --- |
-| `/register <password> <confirm>` | Complete the `register` step in `xauthd`. | `xauth.command.register` | `true` |
-| `/login <password>` | Complete the `password` step in `xauthd`. | `xauth.command.login` | `true` |
-| `/totp <code>` | Complete the `totp` 2FA step in `xauthd`. | `xauth.command.totp` | `true` |
-| `/logout` | End the session on `xauthd` and re-enter auth flow. | `xauth.command.logout` | `true` |
-| `/xauth help` | Show admin subcommands. | `xauth.command.admin` | `op` |
-| `/xauth lookup <player>` | Query player status from `xauthd` (`GetPlayerInfo`). | `xauth.command.admin` | `op` |
-| `/xauth forcepasswordchange <player>` | Trigger `ForcePasswordChange` in `xauthd`. | `xauth.command.admin` | `op` |
-| `/xauth status <list\|end> [player]` | Inspect or end an online player's session. | `xauth.command.admin` | `op` |
-| `/xauth reload` | Reload `config.yml` and refresh visibility. | `xauth.command.admin` | `op` |
+| `/register <password> <confirm>` | `xauth.command.register` | `true` | Complete the `register` step in `xauthd`. |
+| `/login <password>` | `xauth.command.login` | `true` | Complete the `password` step in `xauthd`. |
+| `/totp <code>` | `xauth.command.totp` | `true` | Complete the `totp` 2FA step in `xauthd`. |
+| `/logout` | `xauth.command.logout` | `true` | End the session on `xauthd` and re-enter auth flow. |
+| `/xauth help` | `xauth.command.admin` | `op` | Show admin subcommands. |
+| `/xauth lookup <player>` | `xauth.command.admin` | `op` | Query player status from `xauthd` (`GetPlayerInfo`). |
+| `/xauth forcepasswordchange <player>` | `xauth.command.admin` | `op` | Trigger `ForcePasswordChange` in `xauthd`. |
+| `/xauth status <list\|end> [player]` | `xauth.command.admin` | `op` | Inspect or end an online player's session. |
+| `/xauth reload` | `xauth.command.admin` | `op` | Reload `config.yml` and refresh visibility. |
 
 > [!NOTE]
 > Password resets and account unbans are managed centrally via `xauth-core admin reset-password` and `xauth-core admin unban` on the `xauthd` host.
