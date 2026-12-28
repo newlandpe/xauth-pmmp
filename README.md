@@ -73,6 +73,31 @@ Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` 
 > [!TIP]
 > For high-concurrency servers or heavy registration spikes, configure **PostgreSQL** or **MySQL** in `xauthd.toml` instead of SQLite to avoid SQLite write-lock contention.
 
+## WaterdogPE network sessions
+
+A player can log in on the lobby and switch to survival without repeating the authentication chain. The destination asks `xauthd` to resume the session using the fingerprint of the current WaterdogPE connection. Each backend keeps its own files. No extra proxy plugin is required.
+
+1. Upgrade `xauthd` first. Set a non-empty `network.rpc_secret` in `xauthd.toml` and configure the same secret on **all** RPC clients. Restrict the RPC listener to trusted clients.
+2. Enable `use_login_extras` in WaterdogPE. Restrict backend ports to the proxy. Use a WaterdogPE build that signs downstream logins with a different key for each upstream connection.
+3. Merge the following settings into each backend's XAuth configuration. Use unique server IDs and the actual source IP of the proxy. Restart the backends.
+
+```yaml
+xauthd:
+  server_id: "lobby-1" # use "survival-1" on the other backend
+  rpc_secret: "<same secret as xauthd>"
+  network_sessions:
+    enabled: true
+    provider: "waterdogpe"
+waterdog-fix:
+  enabled: true
+  force-players-to-waterdog: true
+  waterdog-bind-address: "127.0.0.1"
+```
+
+Network sessions are off by default. On a transfer, XAuth tries `ResumeProxySession` first. A full reconnect gets a new fingerprint. If no binding matches, the usual local auto-login and manual login rules apply. Set `xauthd.auto_login_enabled: false` on every backend to require a fresh login on reconnect while keeping transfers automatic.
+
+A resumed login fires the normal cancellable pre-authentication event and uses the `auto` login type. Switching servers keeps the binding alive. Logging out on the destination revokes the original session without sending its JWT to that backend.
+
 ## Commands & Permissions
 
 | Command | Permission | Default | Description |
