@@ -23,7 +23,7 @@ jobs:
         uses: newlandpe/pmmp-phar-action@69ae9203b9d101d014e25d5d594235bdb171ebdb
         with:
           phpstan-deps: |
-            Ifera/ScoreHud
+            AxolotlBucketLabs/ScoreHud@main
             DeadDay6211/Placeholder
 
       - name: Upload PHAR artifact
