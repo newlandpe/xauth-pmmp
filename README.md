@@ -67,6 +67,8 @@ To bring XAuth online, install the plugin and connect it to your `xauthd` instan
 | Database (`sqlite` / `mysql` / `postgres`), password hashing, rate limiting, TOTP requirement, `register_chain` / `login_chain`, session IP check (`strict` / `subnet` / `off`) | `xauthd.toml` |
 | `xauthd` NDJSON-RPC endpoint & `server_id`, auto-login local token cache, login timeout, forms/titles, restrictions, safe teleport, player visibility, GeoIP, WaterdogPE fix | `plugin_data/XAuth/config.yml` |
 
+The `/account` forms use configurable resource-pack texture paths from the `button-icons` section. Their default icons are included in the shared [NewLand Plugin Icons](https://github.com/newlandpe/plugin-icons-rp) resource pack; add its default or `colored` variant to the server's resource stack to display them.
+
 Local auto-login session tokens are cached in `plugin_data/XAuth/sessions.json` (persisted asynchronously with debouncing and automatic pruning of expired JWTs) and validated against `xauthd` via `ValidateSession(session_token, ip_address)` on join.
 
 > [!TIP]
