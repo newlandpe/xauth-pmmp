@@ -365,7 +365,7 @@ class AuthenticationFlowManager {
             return;
         }
 
-        if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
+        if (!$this->isFlowCurrent($player, $context)) {
             return;
         }
         $connectionId = $this->authenticationService->proxyConnectionId($player);
@@ -379,12 +379,12 @@ class AuthenticationFlowManager {
                     throw new AuthStepException('xauthd rejected proxy session binding.');
                 }
             } catch (Throwable $e) {
-                if ($player->isOnline() && $this->getContextForPlayer($player) === $context) {
+                if ($this->isFlowCurrent($player, $context)) {
                     $this->handleDaemonError($player, $e);
                 }
                 return;
             }
-            if (!$player->isOnline() || $this->getContextForPlayer($player) !== $context) {
+            if (!$this->isFlowCurrent($player, $context)) {
                 return;
             }
         }
@@ -409,6 +409,10 @@ class AuthenticationFlowManager {
         }
 
         $this->clearPlayerFlow($player);
+    }
+
+    private function isFlowCurrent(Player $player, AuthenticationContext $context): bool {
+        return $player->isOnline() && $this->getContextForPlayer($player) === $context;
     }
 
     public function translateError(Player $player, AuthStepException $e): string {
