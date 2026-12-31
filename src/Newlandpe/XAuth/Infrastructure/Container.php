@@ -37,6 +37,7 @@ use Newlandpe\XAuth\Infrastructure\Daemon\DaemonStreamManager;
 use Newlandpe\XAuth\Infrastructure\Daemon\PlayerStatusCache;
 use Newlandpe\XAuth\Infrastructure\Daemon\SessionTokenStore;
 use Newlandpe\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
+use Newlandpe\XAuth\i18n\PrefixedTranslator;
 use Newlandpe\XAuth\Presentation\Command\LoginCommand;
 use Newlandpe\XAuth\Presentation\Command\AccountCommand;
 use Newlandpe\XAuth\Presentation\Command\LogoutCommand;
@@ -56,6 +57,7 @@ use Ifera\ScoreHud\ScoreHud;
 use pocketmine\player\Player;
 use Newlandpe\XAuth\Infrastructure\Network\ProxyConnections;
 use pocketmine\plugin\PluginBase;
+use pocketmine\utils\TextFormat;
 use pocketmine\utils\Config;
 
 class Container {
@@ -90,12 +92,12 @@ class Container {
 
         $this->configData = $this->plugin->getConfig();
         $language = (string)$this->configData->get('language', 'en_US');
-        $this->languageMessages = PluginTranslator::fromDirectory(
+        $this->languageMessages = new PrefixedTranslator(PluginTranslator::fromDirectory(
             $this->plugin,
             $this->plugin->getDataFolder() . 'languages',
             null,
             $language
-        );
+        ));
 
         $this->proxyConnections = new ProxyConnections($this->plugin);
         $this->sessionTokenStore = new SessionTokenStore($this->plugin);
@@ -170,7 +172,7 @@ class Container {
                 $this->authenticationService->deauthenticatePlayer($player);
                 $this->sessionTokenStore->remove($player->getName());
                 if ($reason !== '') {
-                    $player->sendMessage('§e' . $reason);
+                    $player->sendMessage(TextFormat::colorize('&e' . $reason));
                 }
                 $this->authenticationFlowManager->startAuthenticationFlow($player);
             }
