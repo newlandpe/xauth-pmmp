@@ -44,6 +44,14 @@ final class AuthenticationFlowTest extends TestCase {
         );
         $this->assertReceivedMessage($player, 'Please register with /register');
 
+        $this->assertTrue($player->command('register GolemPassword123 DifferentPassword123'));
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($player, 'Passwords do not match.'),
+            40,
+            'mismatched registration passwords to be rejected'
+        );
+        $this->assertReceivedMessage($player, 'Passwords do not match.');
+
         $player->chat('message before registration');
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($player, 'You must log in to chat.'),
@@ -52,7 +60,7 @@ final class AuthenticationFlowTest extends TestCase {
         );
         $this->assertReceivedMessage($player, 'You must log in to chat.');
 
-        $player->chat('/register GolemPassword123 GolemPassword123');
+        $this->assertTrue($player->command('register GolemPassword123 GolemPassword123'));
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($player, 'You have successfully registered!'),
             100,
@@ -73,7 +81,7 @@ final class AuthenticationFlowTest extends TestCase {
             100,
             'the returning player account to be created'
         );
-        $firstJoin->chat('/register GolemPassword456 GolemPassword456');
+        $this->assertTrue($firstJoin->command('register GolemPassword456 GolemPassword456'));
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($firstJoin, 'You have successfully registered!'),
             100,
@@ -96,7 +104,7 @@ final class AuthenticationFlowTest extends TestCase {
         );
         $this->assertReceivedMessage($returning, 'You have been automatically logged in.');
 
-        $returning->chat('/logout');
+        $this->assertTrue($returning->command('logout'));
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($returning, 'You have been logged out.'),
             100,
@@ -109,7 +117,15 @@ final class AuthenticationFlowTest extends TestCase {
             'the login prompt to appear after logout'
         );
 
-        $returning->chat('/login GolemPassword456');
+        $this->assertTrue($returning->command('login WrongPassword123'));
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($returning, 'Incorrect password.'),
+            40,
+            'an incorrect login password to be rejected'
+        );
+        $this->assertReceivedMessage($returning, 'Incorrect password.');
+
+        $this->assertTrue($returning->command('login GolemPassword456'));
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($returning, 'You have successfully logged in!'),
             100,
