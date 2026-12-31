@@ -38,12 +38,14 @@ use Newlandpe\XAuth\Infrastructure\Daemon\PlayerStatusCache;
 use Newlandpe\XAuth\Infrastructure\Daemon\SessionTokenStore;
 use Newlandpe\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
 use Newlandpe\XAuth\Presentation\Command\LoginCommand;
+use Newlandpe\XAuth\Presentation\Command\AccountCommand;
 use Newlandpe\XAuth\Presentation\Command\LogoutCommand;
 use Newlandpe\XAuth\Presentation\Command\RegisterCommand;
 use Newlandpe\XAuth\Presentation\Command\TotpCommand;
 use Newlandpe\XAuth\Presentation\Command\XAuthCommand;
 use Newlandpe\XAuth\Presentation\Expansion\XAuthExpansion;
 use Newlandpe\XAuth\Presentation\Form\FormManager;
+use Newlandpe\XAuth\Presentation\Form\AccountFormManager;
 use Newlandpe\XAuth\Presentation\Listener\GeoIPListener;
 use Newlandpe\XAuth\Presentation\Listener\PlayerActionListener;
 use Newlandpe\XAuth\Presentation\Listener\PlayerSessionListener;
@@ -72,6 +74,7 @@ class Container {
     private AuthenticationFlowManager $authenticationFlowManager;
     private TitleService $titleService;
     private FormManager $formManager;
+    private AccountFormManager $accountFormManager;
     private KickTaskManager $kickTaskManager;
     private XAuthAPI $api;
 
@@ -136,6 +139,14 @@ class Container {
             $this->authenticationFlowManager,
             $this->titleService,
         );
+        $this->accountFormManager = new AccountFormManager(
+            $this->plugin,
+            $this->languageMessages,
+            $this->authenticationService,
+            $this->authenticationFlowManager,
+            $this->sessionTokenStore,
+            $this->daemonClient,
+        );
 
         $this->authenticationFlowManager->setPromptHandler(
             function (Player $player, string $nextAction, string $message): void {
@@ -144,7 +155,18 @@ class Container {
         );
 
         $this->daemonStreamManager->setRequireReauthHandler(
-            function (Player $player, string $reason): void {
+            function (Player $player, string $payload): void {
+                $reason = $payload;
+                $command = json_decode($payload, true);
+                if (is_array($command) && ($command['action'] ?? null) === 'account_session_revoked') {
+                    $excludedHash = $command['exclude_session_token_sha256'] ?? null;
+                    $sessionToken = $this->sessionTokenStore->get($player->getName());
+                    if (is_string($excludedHash) && $sessionToken !== null
+                        && hash_equals($excludedHash, hash('sha256', $sessionToken))) {
+                        return;
+                    }
+                    $reason = $this->languageMessages->translateFor($player, 'messages.account_other_session_ended');
+                }
                 $this->authenticationService->deauthenticatePlayer($player);
                 $this->sessionTokenStore->remove($player->getName());
                 if ($reason !== '') {
@@ -253,6 +275,11 @@ class Container {
             $this->authenticationService,
             $this->authenticationFlowManager,
             $this->pluginControlService,
+            $this->languageMessages,
+            $this->plugin
+        ));
+        $commandMap->register('account', new AccountCommand(
+            $this->accountFormManager,
             $this->languageMessages,
             $this->plugin
         ));
