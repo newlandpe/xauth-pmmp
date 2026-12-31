@@ -45,6 +45,7 @@ use Newlandpe\XAuth\Presentation\Command\RegisterCommand;
 use Newlandpe\XAuth\Presentation\Command\TotpCommand;
 use Newlandpe\XAuth\Presentation\Command\XAuthCommand;
 use Newlandpe\XAuth\Presentation\Expansion\XAuthExpansion;
+use Newlandpe\XAuth\Presentation\Form\AccountMenuIcons;
 use Newlandpe\XAuth\Presentation\Form\FormManager;
 use Newlandpe\XAuth\Presentation\Form\AccountFormManager;
 use Newlandpe\XAuth\Presentation\Listener\GeoIPListener;
@@ -144,6 +145,7 @@ class Container {
         $this->accountFormManager = new AccountFormManager(
             $this->plugin,
             $this->languageMessages,
+            AccountMenuIcons::fromConfig($this->configData->get('button-icons')),
             $this->authenticationService,
             $this->authenticationFlowManager,
             $this->sessionTokenStore,

@@ -45,6 +45,7 @@ class AccountFormManager {
     public function __construct(
         private readonly PluginBase $plugin,
         private readonly TranslatorInterface $translator,
+        private readonly AccountMenuIcons $menuIcons,
         private readonly AuthenticationFacade $authenticationService,
         private readonly AuthenticationFlowManager $authenticationFlowManager,
         private readonly SessionTokenStore $sessionTokenStore,
@@ -115,12 +116,21 @@ class AccountFormManager {
         });
         $form->setTitle($this->text($player, 'forms.account.title'));
         $form->setContent($this->text($player, 'forms.account.content'));
-        $form->addButton($this->text($player, 'forms.account.change_password_button'));
-        $form->addButton($this->text(
-            $player,
-            $has2fa ? 'forms.account.disable_totp_button' : 'forms.account.enable_totp_button'
-        ));
-        $form->addButton($this->text($player, 'forms.account.end_sessions_button'));
+        $this->menuIcons->changePassword->addButton(
+            $form,
+            $this->text($player, 'forms.account.change_password_button')
+        );
+        $this->menuIcons->twoFactor->addButton(
+            $form,
+            $this->text(
+                $player,
+                $has2fa ? 'forms.account.disable_totp_button' : 'forms.account.enable_totp_button'
+            )
+        );
+        $this->menuIcons->endSessions->addButton(
+            $form,
+            $this->text($player, 'forms.account.end_sessions_button')
+        );
         $player->sendForm($form);
     }
 
