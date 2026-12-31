@@ -1,123 +1,128 @@
+prefix: "&8[&6XAuth&8]&r "
+
 messages:
-  unexpected_error: "§cВиникла неочікувана помилка. Будь ласка, спробуйте ще раз."
-  command_only_in_game: "§cЦю команду можна використовувати лише в грі."
-  config_outdated_warning: "Ваш config.yml застарів! Будь ласка, оновіть його до останньої версії."
-  register_prompt: "Будь ласка, зареєструйтеся за допомогою /register <пароль> <підтвердіть_пароль>"
-  register_success: "Ви успішно зареєструвалися!"
-  register_usage: "§cВикористання: /register <пароль> <підтвердіть_пароль>"
+  unexpected_error: "%prefix%&cВиникла неочікувана помилка. Будь ласка, спробуйте ще раз."
+  command_only_in_game: "%prefix%&cЦю команду можна використовувати лише в грі."
+  config_outdated_warning: "%prefix%Ваш config.yml застарів! Будь ласка, оновіть його до останньої версії."
+  register_prompt: "%prefix%Будь ласка, зареєструйтеся за допомогою /register <пароль> <підтвердіть_пароль>"
+  register_success: "%prefix%Ви успішно зареєструвалися!"
+  register_usage: "%prefix%&cВикористання: /register <пароль> <підтвердіть_пароль>"
   register_command_description: "Зареєструйте свій обліковий запис"
-  register_command_usage: "§cВикористання: /register <пароль> <підтвердіть_пароль>"
-  register_form_closed: "Ви закрили форму реєстрації."
-  login_prompt: "Будь ласка, увійдіть за допомогою /login <пароль>"
-  login_success: "Ви успішно увійшли!"
-  login_usage: "§cВикористання: /login <пароль>"
+  register_command_usage: "&cВикористання: /register <пароль> <підтвердіть_пароль>"
+  register_form_closed: "%prefix%Ви закрили форму реєстрації."
+  login_prompt: "%prefix%Будь ласка, увійдіть за допомогою /login <пароль>"
+  login_success: "%prefix%Ви успішно увійшли!"
+  login_usage: "%prefix%&cВикористання: /login <пароль>"
   login_command_description: "Увійдіть у свій обліковий запис"
-  login_command_usage: "§cВикористання: /login <пароль>"
-  login_form_closed: "Ви закрили форму входу."
-  login_timeout: "§cВи занадто довго входили."
-  already_logged_in: "§cВи вже увійшли в систему."
+  login_command_usage: "&cВикористання: /login <пароль>"
+  login_form_closed: "%prefix%Ви закрили форму входу."
+  login_timeout: "%prefix%&cВи занадто довго входили."
+  already_logged_in: "%prefix%&cВи вже увійшли в систему."
   logout_command_description: "Вийти зі свого облікового запису"
-  logout_command_usage: "§cВикористання: /logout"
-  logout_success: "§aВи вийшли з системи."
-  logout_disabled: "§cКоманду /logout вимкнено на цьому сервері."
+  logout_command_usage: "&cВикористання: /logout"
+  logout_success: "%prefix%&aВи вийшли з системи."
+  logout_disabled: "%prefix%&cКоманду /logout вимкнено на цьому сервері."
   account_command_description: "Керування обліковим записом"
-  account_command_usage: "§cВикористання: /account"
-  account_session_invalid: "§cВаша сесія більше не дійсна. Увійдіть знову."
-  account_password_empty: "§cНовий пароль не може бути порожнім."
-  account_password_unchanged: "§cНовий пароль має відрізнятися від поточного."
-  account_totp_already_enabled: "§cДвофакторну автентифікацію вже увімкнено."
-  account_totp_not_enabled: "§cДвофакторну автентифікацію не увімкнено."
-  account_password_changed: "§aПароль змінено."
-  account_totp_enabled: "§aДвофакторну автентифікацію увімкнено."
-  account_totp_disabled: "§aДвофакторну автентифікацію вимкнено."
-  account_sessions_ended: "§aЗавершено інших сесій: {count}."
-  account_other_session_ended: "§eВашу сесію завершено на іншому пристрої. Увійдіть знову."
-  not_logged_in: "§cВи не ввійшли в систему."
-  command_not_allowed: "§cВи повинні увійти, щоб використовувати цю команду."
-  chat_not_allowed: "§cВи повинні увійти, щоб спілкуватися в чаті."
-  ip_join_limit_exceeded: "§cПеревищено ліміт підключень для вашої IP-адреси."
-  geoip.kick.country: "§cВаша країна не дозволена на цьому сервері."
-  geoip.kick.local: "§cПідключення з локальних мереж не дозволені."
-  password_mismatch: "§cПаролі не збігаються."
-  session_ended_by_admin: "§eВашу сесію було завершено адміністратором. Будь ласка, увійдіть знову."
+  account_command_usage: "&cВикористання: /account"
+  account_usage: "%prefix%&cВикористання: /account"
+  account_session_invalid: "%prefix%&cВаша сесія більше не дійсна. Увійдіть знову."
+  account_password_empty: "%prefix%&cНовий пароль не може бути порожнім."
+  account_password_unchanged: "%prefix%&cНовий пароль має відрізнятися від поточного."
+  account_totp_already_enabled: "%prefix%&cДвофакторну автентифікацію вже увімкнено."
+  account_totp_not_enabled: "%prefix%&cДвофакторну автентифікацію не увімкнено."
+  account_password_changed: "%prefix%&aПароль змінено."
+  account_totp_enabled: "%prefix%&aДвофакторну автентифікацію увімкнено."
+  account_totp_disabled: "%prefix%&aДвофакторну автентифікацію вимкнено."
+  account_sessions_ended: "%prefix%&aЗавершено інших сесій: {count}."
+  account_other_session_ended: "%prefix%&eВашу сесію завершено на іншому пристрої. Увійдіть знову."
+  not_logged_in: "%prefix%&cВи не ввійшли в систему."
+  command_not_allowed: "%prefix%&cВи повинні увійти, щоб використовувати цю команду."
+  chat_not_allowed: "%prefix%&cВи повинні увійти, щоб спілкуватися в чаті."
+  ip_join_limit_exceeded: "%prefix%&cПеревищено ліміт підключень для вашої IP-адреси."
+  geoip.kick.country: "%prefix%&cВаша країна не дозволена на цьому сервері."
+  geoip.kick.local: "%prefix%&cПідключення з локальних мереж не дозволені."
+  password_mismatch: "%prefix%&cПаролі не збігаються."
+  session_ended_by_admin: "%prefix%&eВашу сесію було завершено адміністратором. Будь ласка, увійдіть знову."
   xauth_command_description: "Команди адміністратора XAuth"
-  xauth_command_usage: "§cВикористання: /xauth <підкоманда> [аргументи]"
-  xauth_unknown_subcommand: "§cНевідома підкоманда. Використовуйте /xauth help для списку команд."
+  xauth_command_usage: "&cВикористання: /xauth <підкоманда> [аргументи]"
+  xauth_usage: "%prefix%&cВикористання: /xauth <підкоманда> [аргументи]"
+  xauth_unknown_subcommand: "%prefix%&cНевідома підкоманда. Використовуйте /xauth help для списку команд."
   xauth_help_message: |
-    §e--- Допомога по XAuth ---
-    §f/xauth help: §7Показати цей довідковий посібник.
-    §f/xauth lookup <гравець>: §7Переглянути інформацію про гравця з xauthd.
-    §f/xauth forcepasswordchange <гравець>: §7Примусово вимагати зміну пароля в xauthd.
-    §f/xauth status <list|end> [гравець]: §7Перевірити або завершити онлайн-сесії гравців.
-    §f/xauth reload: §7Перезавантажити конфігурацію XAuth.
-  xauth_reload_success: "§aКонфігурація XAuth перезавантажена."
-  xauth_lookup_usage: "§cВикористання: /xauth lookup <гравець>"
-  xauth_forcepasswordchange_usage: "§cВикористання: /xauth forcepasswordchange <гравець>"
-  xauth_forcepasswordchange_success: "§aГравець {player_name} буде змушений змінити свій пароль при наступному вході."
-  player_not_registered: "§cГравець не зареєстрований."
-  xauth_status_usage: "§cВикористання: /xauth status <list|end> [гравець]"
-  xauth_status_list_header: "§e--- Онлайн гравці ({count}) ---"
-  xauth_status_authenticated: "§aАвтентифікований"
-  xauth_status_unauthenticated: "§eНеавтентифікований"
-  xauth_status_end_usage: "§cВикористання: /xauth status end <гравець>"
-  xauth_player_not_online: "§cГравець не в мережі."
-  xauth_player_not_authenticated: "§cГравець не автентифікований."
-  xauth_status_end_success: "§aСесію для гравця {player_name} було завершено."
-  xauth_status_unknown_subcommand: "§cНевідома підкоманда статусу. Використовуйте /xauth status <list|end>"
-  auto_login_success: "§aВас автоматично авторизовано."
-  form_register_rules_not_accepted: "§cВи повинні прийняти правила сервера, щоб зареєструватися."
-  waterdog_kick_message: "§cВи не автентифіковані через WaterdogPE!\n§cБудь ласка, підключіться через проксі WaterdogPE."
-  waterdog_online_mode_kick: "§cЦей сервер працює в онлайн-режимі і не може приймати з'єднання через проксі."
-  waterdog_verify_xuid_kick: "§cПідключення через проксі неможливе, оскільки на сервері увімкнена перевірка XUID."
-  daemon_unavailable: "§cСервіс автентифікації тимчасово недоступний. Спробуйте пізніше."
+    %prefix%&e--- Допомога по XAuth ---
+    &f/xauth help: &7Показати цей довідковий посібник.
+    &f/xauth lookup <гравець>: &7Переглянути інформацію про гравця з xauthd.
+    &f/xauth forcepasswordchange <гравець>: &7Примусово вимагати зміну пароля в xauthd.
+    &f/xauth status <list|end> [гравець]: &7Перевірити або завершити онлайн-сесії гравців.
+    &f/xauth reload: &7Перезавантажити конфігурацію XAuth.
+  xauth_reload_success: "%prefix%&aКонфігурація XAuth перезавантажена."
+  xauth_lookup_usage: "%prefix%&cВикористання: /xauth lookup <гравець>"
+  xauth_forcepasswordchange_usage: "%prefix%&cВикористання: /xauth forcepasswordchange <гравець>"
+  xauth_forcepasswordchange_success: "%prefix%&aГравець {player_name} буде змушений змінити свій пароль при наступному вході."
+  player_not_registered: "%prefix%&cГравець не зареєстрований."
+  xauth_status_usage: "%prefix%&cВикористання: /xauth status <list|end> [гравець]"
+  xauth_status_list_header: "%prefix%&e--- Онлайн гравці ({count}) ---"
+  xauth_status_authenticated: "&aАвтентифікований"
+  xauth_status_unauthenticated: "&eНеавтентифікований"
+  xauth_status_entry: "%prefix%&f- %player_name%: %status%"
+  xauth_status_end_usage: "%prefix%&cВикористання: /xauth status end <гравець>"
+  xauth_player_not_online: "%prefix%&cГравець не в мережі."
+  xauth_player_not_authenticated: "%prefix%&cГравець не автентифікований."
+  xauth_status_end_success: "%prefix%&aСесію для гравця {player_name} було завершено."
+  xauth_status_unknown_subcommand: "%prefix%&cНевідома підкоманда статусу. Використовуйте /xauth status <list|end>"
+  auto_login_success: "%prefix%&aВас автоматично авторизовано."
+  form_register_rules_not_accepted: "&cВи повинні прийняти правила сервера, щоб зареєструватися."
+  waterdog_kick_message: "%prefix%&cВи не автентифіковані через WaterdogPE!\n&cБудь ласка, підключіться через проксі WaterdogPE."
+  waterdog_online_mode_kick: "%prefix%&cЦей сервер працює в онлайн-режимі і не може приймати з'єднання через проксі."
+  waterdog_verify_xuid_kick: "%prefix%&cПідключення через проксі неможливе, оскільки на сервері увімкнена перевірка XUID."
+  daemon_unavailable: "%prefix%&cСервіс автентифікації тимчасово недоступний. Спробуйте пізніше."
   totp_command_description: "Підтвердити 2FA TOTP-код"
-  totp_command_usage: "§cВикористання: /totp <код>"
-  totp_usage: "§cВикористання: /totp <код>"
-  totp_prompt: "§eБудь ласка, введіть 6-значний код 2FA через §f/totp <код>"
-  totp_setup_uri: "§eПотрібне налаштування 2FA! Імпортуйте цей URI у ваш додаток-автентифікатор: §f{uri}"
-  totp_not_expected: "§cДвофакторне підтвердження зараз не очікується."
-  login_not_expected: "§cВведення пароля для входу зараз не очікується."
-  register_not_expected: "§cРеєстрація на цьому кроці не очікується."
-  auth_step_failed: "§cПомилка автентифікації: {reason}"
-  error_invalid_password: "§cНеправильний пароль. Спробуйте ще раз."
-  error_user_already_exists: "§cЦей обліковий запис уже зареєстрований."
-  error_invalid_totp: "§cНеправильний код 2FA. Спробуйте ще раз."
-  error_account_locked: "§cЗабагато невдалих спроб. Обліковий запис тимчасово заблоковано."
-  error_rate_limited_ip: "§cЗабагато запитів автентифікації з вашої IP-адреси. Зачекайте та спробуйте пізніше."
-  error_rate_limited_username: "§cЗабагато спроб входу для цього акаунта. Зачекайте та спробуйте пізніше."
-  error_invalid_step: "§cНеочікуваний крок автентифікації. Виконайте поточну вимогу."
-  custom_step_unavailable: "§cКрок автентифікації '{step}' не підтримується на цьому сервері."
+  totp_command_usage: "&cВикористання: /totp <код>"
+  totp_usage: "%prefix%&cВикористання: /totp <код>"
+  totp_prompt: "%prefix%&eБудь ласка, введіть 6-значний код 2FA через &f/totp <код>"
+  totp_setup_uri: "%prefix%&eПотрібне налаштування 2FA! Імпортуйте цей URI у ваш додаток-автентифікатор: &f{uri}"
+  totp_not_expected: "%prefix%&cДвофакторне підтвердження зараз не очікується."
+  login_not_expected: "%prefix%&cВведення пароля для входу зараз не очікується."
+  register_not_expected: "%prefix%&cРеєстрація на цьому кроці не очікується."
+  auth_step_failed: "%prefix%&cПомилка автентифікації: {reason}"
+  error_invalid_password: "%prefix%&cНеправильний пароль. Спробуйте ще раз."
+  error_user_already_exists: "%prefix%&cЦей обліковий запис уже зареєстрований."
+  error_invalid_totp: "%prefix%&cНеправильний код 2FA. Спробуйте ще раз."
+  error_account_locked: "%prefix%&cЗабагато невдалих спроб. Обліковий запис тимчасово заблоковано."
+  error_rate_limited_ip: "%prefix%&cЗабагато запитів автентифікації з вашої IP-адреси. Зачекайте та спробуйте пізніше."
+  error_rate_limited_username: "%prefix%&cЗабагато спроб входу для цього акаунта. Зачекайте та спробуйте пізніше."
+  error_invalid_step: "%prefix%&cНеочікуваний крок автентифікації. Виконайте поточну вимогу."
+  custom_step_unavailable: "%prefix%&cКрок автентифікації '{step}' не підтримується на цьому сервері."
   xauth_lookup_daemon_info: |
-    §e--- Інформація про гравця: {player_name} ---
-    §fЗаблоковано: §7{is_banned}
-    §f2FA увімкнено: §7{has_2fa}
-    §fОстанній IP: §7{last_ip}
-    §fОстанній вхід: §7{last_login}
-    §fНевдалих спроб: §7{failed_attempts}
+    %prefix%&e--- Інформація про гравця: {player_name} ---
+    &fЗаблоковано: &7{is_banned}
+    &f2FA увімкнено: &7{has_2fa}
+    &fОстанній IP: &7{last_ip}
+    &fОстанній вхід: &7{last_login}
+    &fНевдалих спроб: &7{failed_attempts}
 
 forms:
   totp:
     title: "Двофакторна автентифікація"
-    content: "Введіть 6-значний код із вашого додатка-автентифікатора."
-    setup_content: "URI для налаштування 2FA: {uri}\n\nДодайте цей ключ у додаток-автентифікатор та введіть 6-значний код нижче."
+    content: "&7Введіть 6-значний код із вашого додатка-автентифікатора."
+    setup_content: "&7URI для налаштування 2FA: &f{uri}\n\n&7Додайте цей ключ у додаток-автентифікатор та введіть 6-значний код нижче."
     code_label: "6-значний код"
     code_placeholder: "123456"
   login:
     title: "Вхід"
-    content: "З поверненням! Будь ласка, введіть ваш пароль для продовження."
+    content: "&7З поверненням! Будь ласка, введіть ваш пароль для продовження."
     password_label: "Пароль"
     password_placeholder: "Ваш секретний пароль"
   register:
     title: "Реєстрація"
-    content: "Ласкаво просимо! Будь ласка, встановіть пароль для захисту вашого облікового запису."
+    content: "&7Ласкаво просимо! Будь ласка, встановіть пароль для захисту вашого облікового запису."
     password_label: "Пароль"
     password_placeholder: "Виберіть надійний пароль"
     confirm_password_label: "Підтвердіть пароль"
     confirm_password_placeholder: "Введіть ваш пароль ще раз"
     rules_toggle_label: "Я прочитав(ла) та погоджуюся з правилами сервера."
-    rules_error_message: "§cВи повинні погодитися з правилами, щоб зареєструватися."
+    rules_error_message: "&cВи повинні погодитися з правилами, щоб зареєструватися."
     rules_text: |
-      Ласкаво просимо на наш сервер!
+      &7Ласкаво просимо на наш сервер!
       Будь ласка, прочитайте та погодьтеся з наступними правилами:
       1. Будьте поважними до інших гравців.
       2. Не гріфіть і не крадіть.
@@ -126,7 +131,7 @@ forms:
       Реєструючись, ви погоджуєтеся з цими правилами.
   account:
     title: "Обліковий запис"
-    content: "Керуйте паролем, двофакторною автентифікацією та іншими сесіями."
+    content: "&7Керуйте паролем, двофакторною автентифікацією та іншими сесіями."
     change_password_button: "Змінити пароль"
     enable_totp_button: "Увімкнути 2FA"
     disable_totp_button: "Вимкнути 2FA"
@@ -137,17 +142,17 @@ forms:
     totp_code_label: "6-значний код автентифікатора"
     password:
       title: "Зміна пароля"
-      content: "Введіть поточний пароль і виберіть новий."
+      content: "&7Введіть поточний пароль і виберіть новий."
     setup_totp:
       title: "Налаштування 2FA"
-      content: "Введіть поточний пароль, щоб створити ключ для двофакторної автентифікації."
-    setup_totp_uri: "Додайте цей URI у додаток-автентифікатор, а потім введіть його 6-значний код:\n{uri}"
+      content: "&7Введіть поточний пароль, щоб створити ключ для двофакторної автентифікації."
+    setup_totp_uri: "&7Додайте цей URI у додаток-автентифікатор, а потім введіть його 6-значний код:\n&f{uri}"
     disable_totp:
       title: "Вимкнення 2FA"
-      content: "Підтвердьте дію поточним паролем і кодом автентифікатора."
+      content: "&7Підтвердьте дію поточним паролем і кодом автентифікатора."
     end_sessions:
       title: "Завершення інших сесій"
-      content: "Ви вийдете з облікового запису на всіх інших серверах і пристроях. Підтвердьте дію паролем."
+      content: "&7Ви вийдете з облікового запису на всіх інших серверах і пристроях. Підтвердьте дію паролем."
 scorehud_tags:
   is_authenticated:
     true: "Так"
