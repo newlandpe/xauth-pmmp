@@ -163,11 +163,19 @@ class Container {
                 $reason = $payload;
                 $command = json_decode($payload, true);
                 if (is_array($command) && ($command['action'] ?? null) === 'account_session_revoked') {
-                    $excludedHash = $command['exclude_session_token_sha256'] ?? null;
                     $sessionToken = $this->sessionTokenStore->get($player->getName());
-                    if (is_string($excludedHash) && $sessionToken !== null
-                        && hash_equals($excludedHash, hash('sha256', $sessionToken))) {
-                        return;
+                    if (array_key_exists('only_session_token_sha256', $command)) {
+                        $targetHash = $command['only_session_token_sha256'];
+                        if (!is_string($targetHash) || $sessionToken === null
+                            || !hash_equals($targetHash, hash('sha256', $sessionToken))) {
+                            return;
+                        }
+                    } else {
+                        $excludedHash = $command['exclude_session_token_sha256'] ?? null;
+                        if (is_string($excludedHash) && $sessionToken !== null
+                            && hash_equals($excludedHash, hash('sha256', $sessionToken))) {
+                            return;
+                        }
                     }
                     $reason = $this->languageMessages->translateFor($player, 'messages.account_other_session_ended');
                 }
