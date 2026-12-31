@@ -34,8 +34,26 @@ jobs:
       - name: Install test dependencies
         run: '"$PM_PHP" "$(command -v composer)" install --no-interaction --prefer-dist'
 
+      - name: Check out FormAPI virion
+        uses: actions/checkout@v7
+        with:
+          repository: jojoe77777/FormAPI
+          ref: ad0c9631b12fc37e8d9c39436d639058046b9dab
+          path: vendor/xauth-golem-virions/FormAPI
+
+      - name: Check out libLanguage virion
+        uses: actions/checkout@v7
+        with:
+          repository: newlandpe/libLanguage
+          ref: ca02a3c274e46af43d0bf2b489d979a48ca796db
+          path: vendor/xauth-golem-virions/libLanguage
+
       - name: Run integration tests
-        run: '"$PM_PHP" vendor/bin/golem --pocketmine=axolotl-pm/PocketMine-MP@5.53.0 --php="$PM_PHP" --timeout=120'
+        shell: bash
+        run: |
+          mv .poggit.yml .poggit.yml.integration-backup
+          trap 'mv .poggit.yml.integration-backup .poggit.yml' EXIT
+          "$PM_PHP" vendor/bin/golem --pocketmine=axolotl-pm/PocketMine-MP@5.53.0 --php="$PM_PHP" --timeout=120
 
       - name: Fail on PHP diagnostics
         if: always()
