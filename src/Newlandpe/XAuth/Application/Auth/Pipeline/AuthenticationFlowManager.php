@@ -411,6 +411,7 @@ class AuthenticationFlowManager {
         $this->clearPlayerFlow($player);
     }
 
+    /** @phpstan-impure The player's online state can change while an async flow is suspended. */
     private function isFlowCurrent(Player $player, AuthenticationContext $context): bool {
         return $player->isOnline() && $this->getContextForPlayer($player) === $context;
     }
