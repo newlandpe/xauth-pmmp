@@ -1,0 +1,274 @@
+<?php
+
+/*
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the CSSM Unlimited License v2.0.
+ */
+
+declare(strict_types=1);
+
+namespace Newlandpe\XAuth\Presentation\Form;
+
+use Newlandpe\Language\TranslatorInterface;
+use Newlandpe\XAuth\Application\Auth\AuthenticationFacade;
+use Newlandpe\XAuth\Application\Auth\Pipeline\AuthenticationFlowManager;
+use Newlandpe\XAuth\Domain\Exception\DaemonUnavailableException;
+use Newlandpe\XAuth\Infrastructure\Daemon\SessionTokenStore;
+use Newlandpe\XAuth\Infrastructure\Daemon\XAuthDaemonClient;
+use jojoe77777\FormAPI\CustomForm;
+use jojoe77777\FormAPI\SimpleForm;
+use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
+use SOFe\AwaitGenerator\Await;
+use Throwable;
+
+class AccountFormManager {
+
+    public function __construct(
+        private readonly PluginBase $plugin,
+        private readonly TranslatorInterface $translator,
+        private readonly AuthenticationFacade $authenticationService,
+        private readonly AuthenticationFlowManager $authenticationFlowManager,
+        private readonly SessionTokenStore $sessionTokenStore,
+        private readonly XAuthDaemonClient $daemonClient,
+    ) {}
+
+    public function open(Player $player): void {
+        if (!$this->authenticationService->isPlayerAuthenticated($player)) {
+            $player->sendMessage($this->translator->translateFor($player, 'messages.not_logged_in'));
+            return;
+        }
+
+        $this->request($player, 'status', [], function (array $result) use ($player): void {
+            $this->showMenu($player, (bool)($result['has_2fa'] ?? false));
+        });
+    }
+
+    /** @param callable(array<string, mixed>): void $onSuccess */
+    private function request(Player $player, string $action, array $fields, callable $onSuccess): void {
+        $sessionToken = $this->sessionTokenStore->get($player->getName());
+        if ($sessionToken === null) {
+            $this->requireLoginAgain($player);
+            return;
+        }
+
+        Await::g2c(
+            $this->daemonClient->manageAccount(
+                $sessionToken,
+                $player->getNetworkSession()->getIp(),
+                $action,
+                $fields,
+            ),
+            function (array $result) use ($player, $onSuccess): void {
+                if (!$player->isOnline()) {
+                    return;
+                }
+                if (($result['success'] ?? false) !== true) {
+                    $this->showActionError($player, (string)($result['code'] ?? ''));
+                    return;
+                }
+                $onSuccess($result);
+            },
+            function (Throwable $error) use ($player): void {
+                if (!$player->isOnline()) {
+                    return;
+                }
+                if ($error instanceof DaemonUnavailableException) {
+                    $player->sendMessage($this->translator->translateFor($player, 'messages.daemon_unavailable'));
+                    return;
+                }
+                $this->plugin->getLogger()->error('Account action failed: ' . $error->getMessage());
+                $player->sendMessage($this->translator->translateFor($player, 'messages.unexpected_error'));
+            }
+        );
+    }
+
+    private function showMenu(Player $player, bool $has2fa): void {
+        $form = new SimpleForm(function (Player $player, ?int $choice) use ($has2fa): void {
+            if ($choice === null) {
+                return;
+            }
+            match ($choice) {
+                0 => $this->showPasswordForm($player, $has2fa),
+                1 => $has2fa ? $this->showDisableTotpForm($player) : $this->showBeginTotpSetupForm($player),
+                2 => $this->showEndOtherSessionsForm($player, $has2fa),
+                default => null,
+            };
+        });
+        $form->setTitle($this->text($player, 'forms.account.title'));
+        $form->setContent($this->text($player, 'forms.account.content'));
+        $form->addButton($this->text($player, 'forms.account.change_password_button'));
+        $form->addButton($this->text(
+            $player,
+            $has2fa ? 'forms.account.disable_totp_button' : 'forms.account.enable_totp_button'
+        ));
+        $form->addButton($this->text($player, 'forms.account.end_sessions_button'));
+        $player->sendForm($form);
+    }
+
+    private function showPasswordForm(Player $player, bool $has2fa): void {
+        $form = new CustomForm(function (Player $player, ?array $data) use ($has2fa): void {
+            if ($data === null) {
+                return;
+            }
+            $currentPassword = (string)($data['current_password'] ?? '');
+            $newPassword = (string)($data['new_password'] ?? '');
+            $confirmPassword = (string)($data['confirm_password'] ?? '');
+            if ($newPassword !== $confirmPassword) {
+                $player->sendMessage($this->text($player, 'messages.password_mismatch'));
+                return;
+            }
+            $fields = [
+                'current_password' => $currentPassword,
+                'new_password' => $newPassword,
+            ];
+            if ($has2fa) {
+                $fields['totp_code'] = trim((string)($data['totp_code'] ?? ''));
+            }
+            $this->request($player, 'change_password', $fields, function (array $result) use ($player, $has2fa): void {
+                $player->sendMessage($this->text($player, 'messages.account_password_changed'));
+                $this->showMenu($player, $has2fa);
+            });
+        });
+        $form->setTitle($this->text($player, 'forms.account.password.title'));
+        $form->addLabel($this->text($player, 'forms.account.password.content'));
+        $form->addInput($this->text($player, 'forms.account.current_password_label'), '', null, 'current_password');
+        $form->addInput($this->text($player, 'forms.account.new_password_label'), '', null, 'new_password');
+        $form->addInput($this->text($player, 'forms.account.confirm_password_label'), '', null, 'confirm_password');
+        if ($has2fa) {
+            $form->addInput($this->text($player, 'forms.account.totp_code_label'), '123456', null, 'totp_code');
+        }
+        $player->sendForm($form);
+    }
+
+    private function showBeginTotpSetupForm(Player $player): void {
+        $form = new CustomForm(function (Player $player, ?array $data): void {
+            if ($data === null) {
+                return;
+            }
+            $this->request(
+                $player,
+                'begin_totp_setup',
+                ['current_password' => (string)($data['current_password'] ?? '')],
+                function (array $result) use ($player): void {
+                    $secret = (string)($result['totp_secret'] ?? '');
+                    $uri = (string)($result['otpauth_uri'] ?? '');
+                    if ($secret === '' || $uri === '') {
+                        $player->sendMessage($this->text($player, 'messages.unexpected_error'));
+                        return;
+                    }
+                    $this->showConfirmTotpSetupForm($player, $secret, $uri);
+                }
+            );
+        });
+        $form->setTitle($this->text($player, 'forms.account.setup_totp.title'));
+        $form->addLabel($this->text($player, 'forms.account.setup_totp.content'));
+        $form->addInput($this->text($player, 'forms.account.current_password_label'), '', null, 'current_password');
+        $player->sendForm($form);
+    }
+
+    private function showConfirmTotpSetupForm(Player $player, string $secret, string $uri): void {
+        $form = new CustomForm(function (Player $player, ?array $data) use ($secret): void {
+            if ($data === null) {
+                return;
+            }
+            $this->request(
+                $player,
+                'confirm_totp_setup',
+                [
+                    'current_password' => (string)($data['current_password'] ?? ''),
+                    'totp_secret' => $secret,
+                    'totp_code' => trim((string)($data['totp_code'] ?? '')),
+                ],
+                function () use ($player): void {
+                    $player->sendMessage($this->text($player, 'messages.account_totp_enabled'));
+                    $this->showMenu($player, true);
+                }
+            );
+        });
+        $form->setTitle($this->text($player, 'forms.account.setup_totp.title'));
+        $form->addLabel($this->text($player, 'forms.account.setup_totp_uri', ['uri' => $uri]));
+        $form->addInput($this->text($player, 'forms.account.current_password_label'), '', null, 'current_password');
+        $form->addInput($this->text($player, 'forms.account.totp_code_label'), '123456', null, 'totp_code');
+        $player->sendForm($form);
+    }
+
+    private function showDisableTotpForm(Player $player): void {
+        $form = new CustomForm(function (Player $player, ?array $data): void {
+            if ($data === null) {
+                return;
+            }
+            $this->request(
+                $player,
+                'disable_totp',
+                [
+                    'current_password' => (string)($data['current_password'] ?? ''),
+                    'totp_code' => trim((string)($data['totp_code'] ?? '')),
+                ],
+                function () use ($player): void {
+                    $player->sendMessage($this->text($player, 'messages.account_totp_disabled'));
+                    $this->showMenu($player, false);
+                }
+            );
+        });
+        $form->setTitle($this->text($player, 'forms.account.disable_totp.title'));
+        $form->addLabel($this->text($player, 'forms.account.disable_totp.content'));
+        $form->addInput($this->text($player, 'forms.account.current_password_label'), '', null, 'current_password');
+        $form->addInput($this->text($player, 'forms.account.totp_code_label'), '123456', null, 'totp_code');
+        $player->sendForm($form);
+    }
+
+    private function showEndOtherSessionsForm(Player $player, bool $has2fa): void {
+        $form = new CustomForm(function (Player $player, ?array $data) use ($has2fa): void {
+            if ($data === null) {
+                return;
+            }
+            $fields = ['current_password' => (string)($data['current_password'] ?? '')];
+            if ($has2fa) {
+                $fields['totp_code'] = trim((string)($data['totp_code'] ?? ''));
+            }
+            $this->request($player, 'end_other_sessions', $fields, function (array $result) use ($player, $has2fa): void {
+                $player->sendMessage($this->text($player, 'messages.account_sessions_ended', [
+                    'count' => (string)($result['sessions_ended'] ?? 0),
+                ]));
+                $this->showMenu($player, $has2fa);
+            });
+        });
+        $form->setTitle($this->text($player, 'forms.account.end_sessions.title'));
+        $form->addLabel($this->text($player, 'forms.account.end_sessions.content'));
+        $form->addInput($this->text($player, 'forms.account.current_password_label'), '', null, 'current_password');
+        if ($has2fa) {
+            $form->addInput($this->text($player, 'forms.account.totp_code_label'), '123456', null, 'totp_code');
+        }
+        $player->sendForm($form);
+    }
+
+    private function showActionError(Player $player, string $code): void {
+        $key = match ($code) {
+            'invalid_session' => 'messages.account_session_invalid',
+            'account_locked' => 'messages.error_account_locked',
+            'invalid_password' => 'messages.error_invalid_password',
+            'invalid_totp' => 'messages.error_invalid_totp',
+            'password_empty' => 'messages.account_password_empty',
+            'password_unchanged' => 'messages.account_password_unchanged',
+            'totp_already_enabled' => 'messages.account_totp_already_enabled',
+            'totp_not_enabled' => 'messages.account_totp_not_enabled',
+            default => 'messages.unexpected_error',
+        };
+        $player->sendMessage($this->text($player, $key));
+        if ($code === 'invalid_session') {
+            $this->requireLoginAgain($player);
+        }
+    }
+
+    private function requireLoginAgain(Player $player): void {
+        $this->authenticationService->deauthenticatePlayer($player);
+        $this->sessionTokenStore->remove($player->getName());
+        $this->authenticationFlowManager->startAuthenticationFlow($player);
+    }
+
+    /** @param array<string, string> $arguments */
+    private function text(Player $player, string $key, array $arguments = []): string {
+        return $this->translator->translateFor($player, $key, $arguments);
+    }
+}
