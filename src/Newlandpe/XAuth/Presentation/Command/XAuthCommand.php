@@ -65,7 +65,7 @@ class XAuthCommand extends Command implements PluginOwned {
         }
 
         if (count($args) < 1) {
-            $sender->sendMessage($this->translator->translateFor($sender, 'messages.xauth_command_usage'));
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.xauth_usage'));
             return false;
         }
 
@@ -150,7 +150,11 @@ class XAuthCommand extends Command implements PluginOwned {
                         $status = $this->authenticationService->isPlayerAuthenticated($player)
                             ? $this->translator->translateFor($sender, 'messages.xauth_status_authenticated')
                             : $this->translator->translateFor($sender, 'messages.xauth_status_unauthenticated');
-                        $sender->sendMessage('§f- ' . $player->getName() . ': ' . $status);
+                        $sender->sendMessage($this->translator->translateFor(
+                            $sender,
+                            'messages.xauth_status_entry',
+                            ['player_name' => $player->getName(), 'status' => $status]
+                        ));
                     }
                 } elseif ($statusSubCommand === 'end') {
                     if (count($args) !== 1) {
