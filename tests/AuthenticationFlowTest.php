@@ -35,7 +35,7 @@ use Newlandpe\XAuth\Main;
 final class AuthenticationFlowTest extends TestCase {
 
     public function testNewPlayerMustRegisterBeforeUsingChat(): Generator {
-        $player = yield $this->golem('GolemRegister');
+        $player = yield $this->golem('GReg' . bin2hex(random_bytes(4)));
 
         yield $this->waitUntil(
             fn(): bool => $this->hasMessage($player, 'Please register with /register'),
@@ -63,6 +63,59 @@ final class AuthenticationFlowTest extends TestCase {
         $plugin = $this->plugin();
         $this->assertTrue($plugin instanceof Main);
         $this->assertTrue($plugin->getApi()?->isAuthenticated($player->player()) ?? false);
+    }
+
+    public function testReturningPlayerCanAutoLoginAndLogBackIn(): Generator {
+        $username = 'GReturn' . bin2hex(random_bytes(4));
+        $firstJoin = yield $this->golem($username);
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($firstJoin, 'Please register with /register'),
+            100,
+            'the returning player account to be created'
+        );
+        $firstJoin->chat('/register GolemPassword456 GolemPassword456');
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($firstJoin, 'You have successfully registered!'),
+            100,
+            'the returning player account registration to succeed'
+        );
+        $this->assertReceivedMessage($firstJoin, 'You have successfully registered!');
+
+        $firstJoin->quit();
+        yield $this->waitUntil(
+            fn(): bool => $firstJoin->disconnectReason() !== null,
+            20,
+            'the first player session to close'
+        );
+
+        $returning = yield $this->golem($username);
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($returning, 'You have been automatically logged in.'),
+            100,
+            'the returning player to log in automatically'
+        );
+        $this->assertReceivedMessage($returning, 'You have been automatically logged in.');
+
+        $returning->chat('/logout');
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($returning, 'You have been logged out.'),
+            100,
+            'the player to log out'
+        );
+        $this->assertReceivedMessage($returning, 'You have been logged out.');
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($returning, 'Please log in with /login'),
+            100,
+            'the login prompt to appear after logout'
+        );
+
+        $returning->chat('/login GolemPassword456');
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($returning, 'You have successfully logged in!'),
+            100,
+            'the player to log in with their password'
+        );
+        $this->assertReceivedMessage($returning, 'You have successfully logged in!');
     }
 
     private function hasMessage(Golem $player, string $text): bool {
