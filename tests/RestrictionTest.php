@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Newlandpe\XAuth\Tests;
 
+use Golem\Golem;
 use Golem\TestCase;
 use pocketmine\block\VanillaBlocks;
 
@@ -43,5 +44,26 @@ final class RestrictionTest extends TestCase {
             VanillaBlocks::STONE()->getTypeId(),
             $world->getBlockAt((int)$position->x, (int)$position->y, (int)$position->z)->getTypeId()
         );
+    }
+
+    public function testUnauthenticatedPlayerCannotRunRestrictedCommands(): \Generator {
+        $player = yield $this->golem('GCommand' . bin2hex(random_bytes(4)));
+
+        $this->assertFalse($player->command('help'));
+        yield $this->waitUntil(
+            fn(): bool => $this->hasMessage($player, 'You must log in to use this command.'),
+            40,
+            'restricted commands to be denied before authentication'
+        );
+        $this->assertReceivedMessage($player, 'You must log in to use this command.');
+    }
+
+    private function hasMessage(Golem $player, string $text): bool {
+        foreach ($player->messages() as $message) {
+            if (str_contains($message, $text)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
