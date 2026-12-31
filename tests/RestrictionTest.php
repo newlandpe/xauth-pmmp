@@ -46,6 +46,16 @@ final class RestrictionTest extends TestCase {
         );
     }
 
+    public function testUnauthenticatedPlayerCannotOpenChests(): \Generator {
+        $player = yield $this->golem('GChest' . bin2hex(random_bytes(4)));
+        $position = $player->position()->floor()->add(1, 0, 0);
+        $world = $player->player()->getWorld();
+        $world->setBlockAt((int)$position->x, (int)$position->y, (int)$position->z, VanillaBlocks::CHEST());
+
+        $this->assertFalse($player->interactBlock($position));
+        $this->assertNull($player->window());
+    }
+
     public function testUnauthenticatedPlayerCannotRunRestrictedCommands(): \Generator {
         $player = yield $this->golem('GCommand' . bin2hex(random_bytes(4)));
 
