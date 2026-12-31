@@ -162,7 +162,7 @@ class XAuthDaemonClient {
     }
 
     /**
-     * @param array<string, string|int> $fields
+     * @param array<string, string|int|bool> $fields
      * @return Generator<mixed, mixed, mixed, array<string, mixed>>
      */
     public function manageAccount(string $sessionToken, string $ipAddress, string $action, array $fields = []): Generator {
