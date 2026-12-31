@@ -27,13 +27,18 @@ declare(strict_types=1);
 
 namespace Newlandpe\XAuth\Presentation\Form;
 
-/** Icons for the buttons in the account menu. */
+/** Icons for the account and session management forms. */
 final class AccountMenuIcons {
 
     private function __construct(
         public readonly ButtonIcon $changePassword,
         public readonly ButtonIcon $twoFactor,
         public readonly ButtonIcon $endSessions,
+        public readonly ButtonIcon $endAllSessions,
+        public readonly ButtonIcon $session,
+        public readonly ButtonIcon $activeSession,
+        public readonly ButtonIcon $endSession,
+        public readonly ButtonIcon $back,
     ) {}
 
     /** @param mixed $config the "button-icons" section of config.yml */
@@ -41,9 +46,20 @@ final class AccountMenuIcons {
         $config = is_array($config) ? $config : [];
 
         return new self(
-            ButtonIcon::fromString(is_string($config['account-change-password'] ?? null) ? $config['account-change-password'] : 'textures/newland/icons/key'),
-            ButtonIcon::fromString(is_string($config['account-two-factor'] ?? null) ? $config['account-two-factor'] : 'textures/newland/icons/shield'),
-            ButtonIcon::fromString(is_string($config['account-end-sessions'] ?? null) ? $config['account-end-sessions'] : 'textures/newland/icons/users_remove'),
+            self::icon($config, 'account-change-password', 'textures/newland/icons/key'),
+            self::icon($config, 'account-two-factor', 'textures/newland/icons/shield'),
+            self::icon($config, 'account-end-sessions', 'textures/newland/icons/users_remove'),
+            self::icon($config, 'account-end-all-sessions', 'textures/newland/icons/users_remove'),
+            self::icon($config, 'account-session', 'textures/newland/icons/user'),
+            self::icon($config, 'account-active-session', 'textures/newland/icons/user'),
+            self::icon($config, 'account-end-session', 'textures/newland/icons/user_remove'),
+            self::icon($config, 'account-back', 'textures/newland/icons/back'),
         );
+    }
+
+    /** @param array<string, mixed> $config */
+    private static function icon(array $config, string $key, string $default): ButtonIcon {
+        $value = $config[$key] ?? null;
+        return ButtonIcon::fromString(is_string($value) ? $value : $default);
     }
 }
