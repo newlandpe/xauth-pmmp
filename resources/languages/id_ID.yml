@@ -143,6 +143,7 @@ forms:
     new_password_label: "Kata sandi baru"
     confirm_password_label: "Konfirmasi kata sandi baru"
     totp_code_label: "Kode autentikator 6 digit"
+    end_other_sessions_toggle_label: "Akhiri semua sesi lain setelah mengubah kata sandi"
     password:
       title: "Ubah Kata Sandi"
       content: "&7Masukkan kata sandi saat ini dan pilih kata sandi baru."
