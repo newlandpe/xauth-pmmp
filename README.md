@@ -20,6 +20,7 @@ PocketMine-MP / Axolotl-PM 5 authentication plugin powered by the centralized [`
 - **Real-Time Daemon Stream:** Shares the persistent background TCP/TLS socket to handle instant `xauthd` commands (`KICK_PLAYER`, `SEND_MESSAGE`, `REQUIRE_REAUTH`) and resolve dynamic OAuth2 scopes via `FetchScopesEvent`.
 - **Player Protection & Restrictions:** Saves and hides unauthenticated players' full state (inventory, armor, effects, health, XP, gamemode, safe-spawn teleport, visibility) and blocks configurable actions until login completes.
 - **Forms & Titles UI:** Optional `libFormAPI` login, registration, and TOTP forms as well as customizable titles.
+- **Player Account Management:** `/account` lets authenticated players change their password, enable or disable TOTP 2FA, and end other sessions. Account changes require the current password and, when enabled, a valid 2FA code.
 - **Admin Controls:** In-game `/xauth` commands for account lookup (`GetPlayerInfo`), forced password changes (`ForcePasswordChange`), online session management, and configuration reload.
 - **Multi-language Support:** Per-locale ICU translations powered by `libLanguage` (`en_US`, `uk_UA`, `id_ID`).
 - **[PlaceholderAPI](https://github.com/MohamadRZ4/Placeholder) Integration:** Display authentication status and online counts through placeholders.
@@ -104,6 +105,7 @@ A resumed login fires the normal cancellable pre-authentication event and uses t
 | `/login <password>` | `xauth.command.login` | `true` | Complete the `password` step in `xauthd`. |
 | `/totp <code>` | `xauth.command.totp` | `true` | Complete the `totp` 2FA step in `xauthd`. |
 | `/logout` | `xauth.command.logout` | `true` | End the session on `xauthd` and re-enter auth flow. |
+| `/account` | `xauth.command.account` | `true` | Change your password, manage TOTP 2FA, or end other sessions. |
 | `/xauth help` | `xauth.command.admin` | `op` | Show admin subcommands. |
 | `/xauth lookup <player>` | `xauth.command.admin` | `op` | Query player status from `xauthd` (`GetPlayerInfo`). |
 | `/xauth forcepasswordchange <player>` | `xauth.command.admin` | `op` | Trigger `ForcePasswordChange` in `xauthd`. |
