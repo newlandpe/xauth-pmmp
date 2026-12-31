@@ -15,10 +15,17 @@ jobs:
   integration:
     name: Integration (Golem)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Checkout xauthd
+        uses: actions/checkout@v7
+        with:
+          repository: newlandpe/xauthd
+          ref: 68e13ce036411d7e26a1ad18dd368f32713c2729
+          path: xauthd
 
       - name: Set up Axolotl PHP
         shell: bash
@@ -30,6 +37,12 @@ jobs:
           printf 'error_reporting=E_ALL\nlog_errors=1\nerror_log="%s/php-errors.log"\n' "$RUNNER_TEMP" >> "$runtime/bin/php.ini"
           echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
           echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build xauthd
+        run: cargo build --release --locked --manifest-path xauthd/Cargo.toml
 
       - name: Install test dependencies
         run: '"$PM_PHP" "$(command -v composer)" install --no-interaction --prefer-dist'
@@ -51,9 +64,49 @@ jobs:
       - name: Run integration tests
         shell: bash
         run: |
-          mv .poggit.yml .poggit.yml.integration-backup
-          trap 'mv .poggit.yml.integration-backup .poggit.yml' EXIT
-          "$PM_PHP" vendor/bin/golem --pocketmine=axolotl-pm/PocketMine-MP@5.53.0 --php="$PM_PHP" --timeout=120
+          set -euo pipefail
+          test_root="$RUNNER_TEMP/xauthd"
+          daemon_log="$RUNNER_TEMP/xauthd.log"
+          poggit_backup="$RUNNER_TEMP/xauth-poggit.yml"
+          daemon_pid=""
+
+          cleanup() {
+            if [[ -n "$daemon_pid" ]]; then
+              kill "$daemon_pid" 2>/dev/null || true
+              wait "$daemon_pid" 2>/dev/null || true
+            fi
+            if [[ -f "$poggit_backup" ]]; then
+              cp "$poggit_backup" "$GITHUB_WORKSPACE/.poggit.yml"
+            fi
+          }
+          trap cleanup EXIT
+
+          mkdir -p "$test_root/xauthd"
+          cp tests/fixtures/xauthd.toml "$test_root/xauthd/xauthd.toml"
+          cp -R xauthd/templates "$test_root/xauthd/templates"
+          cd "$test_root"
+          XDG_CONFIG_HOME="$test_root" "$GITHUB_WORKSPACE/xauthd/target/release/xauth-core" start --no-tui > "$daemon_log" 2>&1 &
+          daemon_pid=$!
+
+          for _ in $(seq 1 60); do
+            if grep -q 'XAuth Core NDJSON-RPC listening' "$daemon_log"; then
+              break
+            fi
+            if ! kill -0 "$daemon_pid" 2>/dev/null; then
+              cat "$daemon_log"
+              exit 1
+            fi
+            sleep 1
+          done
+          if ! grep -q 'XAuth Core NDJSON-RPC listening' "$daemon_log"; then
+            cat "$daemon_log"
+            exit 1
+          fi
+
+          cd "$GITHUB_WORKSPACE"
+          cp .poggit.yml "$poggit_backup"
+          rm .poggit.yml
+          "$PM_PHP" vendor/bin/golem --pocketmine=5.44.3 --php="$PM_PHP" --timeout=120
 
       - name: Fail on PHP diagnostics
         if: always()
@@ -87,7 +140,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, integration]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
