@@ -40,6 +40,13 @@ forms:
     rules_toggle:
       enabled: true
 
+# SimpleForm button icons: a resource-pack texture path, an HTTP(S) URL, or "" for no icon.
+# Install the NewLand Plugin Icons resource pack to use these default paths.
+button-icons:
+  account-change-password: "textures/newland/icons/key"
+  account-two-factor: "textures/newland/icons/shield"
+  account-end-sessions: "textures/newland/icons/users_remove"
+
 command_settings:
   # If enabled, /xauth forcepasswordchange will immediately kick the player to re-authenticate.
   force_change_immediate: true
