@@ -143,6 +143,7 @@ forms:
     new_password_label: "Новий пароль"
     confirm_password_label: "Підтвердіть новий пароль"
     totp_code_label: "6-значний код автентифікатора"
+    end_other_sessions_toggle_label: "Завершити всі інші сесії після зміни пароля"
     password:
       title: "Зміна пароля"
       content: "&7Введіть поточний пароль і виберіть новий."
