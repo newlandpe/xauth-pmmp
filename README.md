@@ -594,11 +594,18 @@ XAuth provides a set of placeholders for integration with PlaceholderAPI, enabli
 | `%xauth_authenticated_players%` | Returns the number of authenticated players online. |
 | `%xauth_unauthenticated_players%` | Returns the number of unauthenticated players online. |
 
+## Translations
+
+XAuth translations are coordinated in the [NewLand Translations project](https://weblate.fyennyi.pp.ua/engage/xauth/). Both plugin implementations are available there as separate components:
+
+- **PocketMine-MP** contains the messages used by `xauth-pmmp`.
+- **Java** contains the messages used by `xauth-java`.
+
+Choose a language and the **PocketMine-MP** component to translate this plugin. In Weblate, you can fill in missing messages or improve existing translations without cloning the repository. The project also includes a shared glossary to keep XAuth terminology consistent across both implementations.
+
 ## Contributing
 
 Contributions are welcome and appreciated! Here's how you can contribute:
-
-Help translate XAuth through [NewLand Translations](https://weblate.fyennyi.pp.ua/engage/xauth/).
 
 1. Fork the project
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
