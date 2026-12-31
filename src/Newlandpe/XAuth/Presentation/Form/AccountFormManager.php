@@ -290,6 +290,7 @@ class AccountFormManager {
             $fields = [
                 'current_password' => $currentPassword,
                 'new_password' => $newPassword,
+                'end_other_sessions' => (bool)($data['end_other_sessions'] ?? true),
             ];
             if ($has2fa) {
                 $fields['totp_code'] = trim((string)($data['totp_code'] ?? ''));
@@ -307,6 +308,11 @@ class AccountFormManager {
         if ($has2fa) {
             $form->addInput($this->text($player, 'forms.account.totp_code_label'), '123456', null, 'totp_code');
         }
+        $form->addToggle(
+            $this->text($player, 'forms.account.end_other_sessions_toggle_label'),
+            true,
+            'end_other_sessions'
+        );
         $player->sendForm($form);
     }
 
