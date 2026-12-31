@@ -12,6 +12,40 @@ permissions:
   contents: read
 
 jobs:
+  integration:
+    name: Integration (Golem)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Axolotl PHP
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 "https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-8.4-latest/PHP-8.4-Linux-x86_64-PM5.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          runtime="$RUNNER_TEMP/bin/php7"
+          extensions=("$runtime"/lib/php/extensions/*)
+          printf '\nextension_dir="%s"\n' "${extensions[0]}" >> "$runtime/bin/php.ini"
+          printf 'error_reporting=E_ALL\nlog_errors=1\nerror_log="%s/php-errors.log"\n' "$RUNNER_TEMP" >> "$runtime/bin/php.ini"
+          echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
+          echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
+
+      - name: Install test dependencies
+        run: '"$PM_PHP" "$(command -v composer)" install --no-interaction --prefer-dist'
+
+      - name: Run integration tests
+        run: '"$PM_PHP" vendor/bin/golem --pocketmine=axolotl-pm/PocketMine-MP@5.53.0 --php="$PM_PHP" --timeout=120'
+
+      - name: Fail on PHP diagnostics
+        if: always()
+        shell: bash
+        run: |
+          if [[ -s "$RUNNER_TEMP/php-errors.log" ]]; then
+            cat "$RUNNER_TEMP/php-errors.log"
+            exit 1
+          fi
+
   build:
     name: Build PHAR
     runs-on: ubuntu-latest
