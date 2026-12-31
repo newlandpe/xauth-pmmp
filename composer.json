@@ -27,6 +27,15 @@
             "Newlandpe\\XAuth\\": "src/Newlandpe/XAuth/"
         }
     },
+    "extra": {
+        "golem": {
+            "virions": [
+                "vendor/sof3/await-generator/await-generator",
+                "vendor/xauth-golem-virions/FormAPI",
+                "vendor/xauth-golem-virions/libLanguage"
+            ]
+        }
+    },
     "config": {
         "optimize-autoloader": true,
         "sort-packages": true
