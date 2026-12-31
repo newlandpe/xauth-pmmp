@@ -40,7 +40,7 @@ class AccountCommand extends Command implements PluginOwned {
             return false;
         }
         if (count($args) !== 0) {
-            $sender->sendMessage($this->translator->translateFor($sender, 'messages.account_command_usage'));
+            $sender->sendMessage($this->translator->translateFor($sender, 'messages.account_usage'));
             return false;
         }
 
