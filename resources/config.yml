@@ -46,6 +46,11 @@ button-icons:
   account-change-password: "textures/newland/icons/key"
   account-two-factor: "textures/newland/icons/shield"
   account-end-sessions: "textures/newland/icons/users_remove"
+  account-end-all-sessions: "textures/newland/icons/users_remove"
+  account-session: "textures/newland/icons/user"
+  account-active-session: "textures/newland/icons/user"
+  account-end-session: "textures/newland/icons/user_remove"
+  account-back: "textures/newland/icons/back"
 
 command_settings:
   # If enabled, /xauth forcepasswordchange will immediately kick the player to re-authenticate.
