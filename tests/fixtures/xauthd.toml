@@ -1,0 +1,50 @@
+# xauthd settings for the end-to-end tests: a fresh SQLite database, password-only chains, and local ports.
+
+[database]
+url = "sqlite://data.sqlite?mode=rwc"
+
+[redis]
+enabled = false
+url = "redis://127.0.0.1:6379/"
+
+[network]
+rpc_address = "127.0.0.1:50052"
+web_address = "127.0.0.1:8080"
+
+[web]
+templates_dir = "./templates"
+
+[password_hashing]
+algorithm = "BCRYPT"
+
+[password_hashing.options.BCRYPT]
+# The lowest cost, so registration and login stay fast.
+cost = 4
+
+[jwt]
+secret = "e2e-test-secret"
+rsa_private_key_path = "private_key.pem"
+session_ttl = 86400
+auth_code_ttl = 600
+access_token_ttl = 3600
+refresh_token_ttl = 604800
+
+[security]
+max_failed_attempts = 5
+failed_attempts_reset_interval = 900
+session_ip_check = "strict"
+
+[totp]
+required = false
+
+[auth_flow]
+# No captcha or TOTP step, because the bot cannot solve them.
+register_chain = ["register"]
+login_chain = ["password"]
+max_attempts_per_step = 3
+
+[rate_limit]
+enabled = false
+max_attempts_per_ip = 10
+max_attempts_per_username = 5
+window_seconds = 60
