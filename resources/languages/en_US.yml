@@ -20,6 +20,18 @@ messages:
   logout_command_usage: "§cUsage: /logout"
   logout_success: "§aYou have been logged out."
   logout_disabled: "§cThe /logout command is disabled on this server."
+  account_command_description: "Manage your account"
+  account_command_usage: "§cUsage: /account"
+  account_session_invalid: "§cYour session is no longer valid. Please log in again."
+  account_password_empty: "§cThe new password cannot be empty."
+  account_password_unchanged: "§cThe new password must be different from your current password."
+  account_totp_already_enabled: "§cTwo-factor authentication is already enabled."
+  account_totp_not_enabled: "§cTwo-factor authentication is not enabled."
+  account_password_changed: "§aYour password has been changed."
+  account_totp_enabled: "§aTwo-factor authentication has been enabled."
+  account_totp_disabled: "§aTwo-factor authentication has been disabled."
+  account_sessions_ended: "§aEnded {count} other session(s)."
+  account_other_session_ended: "§eYour session was ended from another device. Please log in again."
   not_logged_in: "§cYou are not logged in."
   command_not_allowed: "§cYou must log in to use this command."
   chat_not_allowed: "§cYou must log in to chat."
@@ -112,6 +124,30 @@ forms:
       3. No cheating or exploiting.
       4. Follow staff instructions.
       By registering, you agree to these rules.
+  account:
+    title: "Account"
+    content: "Manage your password, two-factor authentication, and other sessions."
+    change_password_button: "Change Password"
+    enable_totp_button: "Enable 2FA"
+    disable_totp_button: "Disable 2FA"
+    end_sessions_button: "End Other Sessions"
+    current_password_label: "Current password"
+    new_password_label: "New password"
+    confirm_password_label: "Confirm new password"
+    totp_code_label: "6-digit authenticator code"
+    password:
+      title: "Change Password"
+      content: "Enter your current password and choose a new one."
+    setup_totp:
+      title: "Set Up 2FA"
+      content: "Enter your current password to create a two-factor setup key."
+    setup_totp_uri: "Add this URI to your authenticator app, then enter its 6-digit code:\n{uri}"
+    disable_totp:
+      title: "Disable 2FA"
+      content: "Confirm with your current password and authenticator code."
+    end_sessions:
+      title: "End Other Sessions"
+      content: "This signs your account out on every other server and device. Confirm with your password."
 scorehud_tags:
   is_authenticated:
     true: "Yes"

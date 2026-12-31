@@ -20,6 +20,18 @@ messages:
   logout_command_usage: "§cPenggunaan: /logout"
   logout_success: "§aAnda telah keluar."
   logout_disabled: "§cPerintah /logout dinonaktifkan di server ini."
+  account_command_description: "Kelola akun Anda"
+  account_command_usage: "§cPenggunaan: /account"
+  account_session_invalid: "§cSesi Anda tidak lagi valid. Silakan masuk lagi."
+  account_password_empty: "§cKata sandi baru tidak boleh kosong."
+  account_password_unchanged: "§cKata sandi baru harus berbeda dari kata sandi saat ini."
+  account_totp_already_enabled: "§cAutentikasi dua faktor sudah aktif."
+  account_totp_not_enabled: "§cAutentikasi dua faktor tidak aktif."
+  account_password_changed: "§aKata sandi Anda telah diubah."
+  account_totp_enabled: "§aAutentikasi dua faktor telah diaktifkan."
+  account_totp_disabled: "§aAutentikasi dua faktor telah dinonaktifkan."
+  account_sessions_ended: "§a{count} sesi lain telah diakhiri."
+  account_other_session_ended: "§eSesi Anda telah diakhiri dari perangkat lain. Silakan masuk lagi."
   not_logged_in: "§cAnda belum masuk."
   command_not_allowed: "§cAnda harus masuk untuk menggunakan perintah ini."
   chat_not_allowed: "§cAnda harus masuk untuk mengobrol."
@@ -112,6 +124,30 @@ forms:
       3. Jangan curang atau mengeksploitasi.
       4. Ikuti instruksi staf.
       Dengan mendaftar, Anda menyetujui peraturan ini.
+  account:
+    title: "Akun"
+    content: "Kelola kata sandi, autentikasi dua faktor, dan sesi lainnya."
+    change_password_button: "Ubah Kata Sandi"
+    enable_totp_button: "Aktifkan 2FA"
+    disable_totp_button: "Nonaktifkan 2FA"
+    end_sessions_button: "Akhiri Sesi Lain"
+    current_password_label: "Kata sandi saat ini"
+    new_password_label: "Kata sandi baru"
+    confirm_password_label: "Konfirmasi kata sandi baru"
+    totp_code_label: "Kode autentikator 6 digit"
+    password:
+      title: "Ubah Kata Sandi"
+      content: "Masukkan kata sandi saat ini dan pilih kata sandi baru."
+    setup_totp:
+      title: "Siapkan 2FA"
+      content: "Masukkan kata sandi saat ini untuk membuat kunci autentikasi dua faktor."
+    setup_totp_uri: "Tambahkan URI ini ke aplikasi autentikator, lalu masukkan kode 6 digit:\n{uri}"
+    disable_totp:
+      title: "Nonaktifkan 2FA"
+      content: "Konfirmasi dengan kata sandi saat ini dan kode autentikator."
+    end_sessions:
+      title: "Akhiri Sesi Lain"
+      content: "Akun Anda akan keluar dari semua server dan perangkat lain. Konfirmasi dengan kata sandi."
 scorehud_tags:
   is_authenticated:
     true: "Ya"

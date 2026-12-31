@@ -20,6 +20,18 @@ messages:
   logout_command_usage: "§cВикористання: /logout"
   logout_success: "§aВи вийшли з системи."
   logout_disabled: "§cКоманду /logout вимкнено на цьому сервері."
+  account_command_description: "Керування обліковим записом"
+  account_command_usage: "§cВикористання: /account"
+  account_session_invalid: "§cВаша сесія більше не дійсна. Увійдіть знову."
+  account_password_empty: "§cНовий пароль не може бути порожнім."
+  account_password_unchanged: "§cНовий пароль має відрізнятися від поточного."
+  account_totp_already_enabled: "§cДвофакторну автентифікацію вже увімкнено."
+  account_totp_not_enabled: "§cДвофакторну автентифікацію не увімкнено."
+  account_password_changed: "§aПароль змінено."
+  account_totp_enabled: "§aДвофакторну автентифікацію увімкнено."
+  account_totp_disabled: "§aДвофакторну автентифікацію вимкнено."
+  account_sessions_ended: "§aЗавершено інших сесій: {count}."
+  account_other_session_ended: "§eВашу сесію завершено на іншому пристрої. Увійдіть знову."
   not_logged_in: "§cВи не ввійшли в систему."
   command_not_allowed: "§cВи повинні увійти, щоб використовувати цю команду."
   chat_not_allowed: "§cВи повинні увійти, щоб спілкуватися в чаті."
@@ -112,6 +124,30 @@ forms:
       3. Не чітерте і не використовуйте експлойти.
       4. Дотримуйтесь інструкцій персоналу.
       Реєструючись, ви погоджуєтеся з цими правилами.
+  account:
+    title: "Обліковий запис"
+    content: "Керуйте паролем, двофакторною автентифікацією та іншими сесіями."
+    change_password_button: "Змінити пароль"
+    enable_totp_button: "Увімкнути 2FA"
+    disable_totp_button: "Вимкнути 2FA"
+    end_sessions_button: "Завершити інші сесії"
+    current_password_label: "Поточний пароль"
+    new_password_label: "Новий пароль"
+    confirm_password_label: "Підтвердіть новий пароль"
+    totp_code_label: "6-значний код автентифікатора"
+    password:
+      title: "Зміна пароля"
+      content: "Введіть поточний пароль і виберіть новий."
+    setup_totp:
+      title: "Налаштування 2FA"
+      content: "Введіть поточний пароль, щоб створити ключ для двофакторної автентифікації."
+    setup_totp_uri: "Додайте цей URI у додаток-автентифікатор, а потім введіть його 6-значний код:\n{uri}"
+    disable_totp:
+      title: "Вимкнення 2FA"
+      content: "Підтвердьте дію поточним паролем і кодом автентифікатора."
+    end_sessions:
+      title: "Завершення інших сесій"
+      content: "Ви вийдете з облікового запису на всіх інших серверах і пристроях. Підтвердьте дію паролем."
 scorehud_tags:
   is_authenticated:
     true: "Так"
