@@ -143,6 +143,7 @@ forms:
     new_password_label: "New password"
     confirm_password_label: "Confirm new password"
     totp_code_label: "6-digit authenticator code"
+    end_other_sessions_toggle_label: "End all other sessions after changing the password"
     password:
       title: "Change Password"
       content: "&7Enter your current password and choose a new one."
